@@ -2,7 +2,6 @@ import { board, adjacent, points, parse } from "./game.js";
 const $ = (s) => document.querySelector(s),
   main = $("main");
 let dictionary,
-  peer,
   conn,
   host,
   clock,
@@ -29,6 +28,81 @@ function show(html) {
       location.reload();
     };
 }
+const faces = [
+  "🐸",
+  "🐯",
+  "🐼",
+  "🐙",
+  "🦊",
+  "🐥",
+  "🐰",
+  "🐨",
+  "🦁",
+  "🐵",
+  "🐲",
+  "🐱",
+];
+const me = { name: "", face: 0 };
+let friend = "Friend",
+  cleanup;
+const clean = (name) =>
+  typeof name === "string"
+    ? name.replace(/[^\p{L}\p{M}\p{N} _-]/gu, "").slice(0, 14)
+    : "";
+function label(player) {
+  return (
+    (faces[Number.isInteger(player.face) ? player.face : 0] || faces[0]) +
+    " " +
+    (clean(player.name).trim() || "Player")
+  );
+}
+try {
+  const saved = JSON.parse(localStorage.getItem("rally-player"));
+  if (saved) {
+    me.name = clean(saved.name);
+    if (Number.isInteger(saved.face) && faces[saved.face]) me.face = saved.face;
+  }
+} catch {}
+function save() {
+  try {
+    localStorage.setItem("rally-player", JSON.stringify(me));
+  } catch {}
+}
+function editor() {
+  const input = $("#nickname");
+  input.value = me.name;
+  input.oninput = () => {
+    me.name = clean(input.value);
+    save();
+  };
+  input.onblur = () => (input.value = me.name);
+  function render() {
+    $("#face").textContent = faces[me.face];
+    $("#choices").innerHTML = faces
+      .map(
+        (face, i) =>
+          '<button aria-label="Choose ' +
+          face +
+          '" aria-pressed="' +
+          (i === me.face) +
+          '">' +
+          face +
+          "</button>",
+      )
+      .join("");
+    [...$("#choices").children].forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          me.face = i;
+          save();
+          render();
+          $("#choices").hidden = true;
+        }),
+    );
+  }
+  $("#face").onclick = () => ($("#choices").hidden = !$("#choices").hidden);
+  render();
+}
 function lobby() {
   invite = parse(location.hash);
   if (invite) {
@@ -46,20 +120,21 @@ function lobby() {
   }
   const code = location.hash.slice(1).toUpperCase();
   show(`<div class="hero"><i>R</i><i>A</i><i>L</i><i>L</i><i>Y</i></div>
-<h1>Pick a game</h1>
+<div class="player"><button id="face" aria-label="Change character"></button><input id="nickname" placeholder="Your nickname" maxlength="14" aria-label="Nickname" autocomplete="off"></div><div hidden id="choices"></div>
 <button class="game" id="grid"><b>▦</b>Word Trail<small>Swipe a path</small></button>
 <button class="game mint" id="mix"><b>⇄</b>Letter Mix<small>Make anagrams</small></button>
 <form><input aria-label="Room code" maxlength="6" placeholder="Room code" required pattern="[a-zA-Z0-9]{6}"><button>Join</button></form>
 <p>60 seconds · Solo or with a friend</p>`);
+  editor();
   for (const id of Object.keys(names))
     $("#" + id).onclick = () => {
       mode = id;
       setup();
     };
-  if (/^[A-Z0-9]{6}$/.test(code)) $("input").value = code;
+  if (/^[A-Z0-9]{6}$/.test(code)) $("form input").value = code;
   $("form").onsubmit = (e) => {
     e.preventDefault();
-    room($("input").value.toUpperCase());
+    room($("form input").value.toUpperCase());
   };
 }
 function setup() {
@@ -85,6 +160,7 @@ function share(label, hash) {
   };
 }
 function failed() {
+  cleanup?.();
   clearInterval(clock);
   clearTimeout(timeout);
   playing = false;
@@ -103,75 +179,116 @@ function room(join) {
     ).join("");
   show("<h2>Connecting…</h2>" + home);
   timeout = setTimeout(failed, 20000);
-  peer = new Peer(host ? "pocket-rally-v1-" + code : undefined, {
-    secure: true,
-  });
-  peer.on("error", () => {
-    if (!conn?.open) failed();
-  });
-  peer.on("open", () => {
-    if (!host)
-      return connect(
-        peer.connect("pocket-rally-v1-" + code, { reliable: true }),
+  const client = supabase.createClient(
+    "https://dgvqlxjylijisgriwphi.supabase.co",
+    "sb_publishable_JZvoIpul2HGSsN_aN10VSQ_ud7_Y-0s",
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    },
+  );
+  const channel = client.channel("rally-v2-" + code);
+  const id = crypto.randomUUID();
+  let opponent,
+    lastSeen = Date.now(),
+    joined = false;
+  function send(data) {
+    channel.send({
+      type: "broadcast",
+      event: "match",
+      payload: { ...data, from: id, to: opponent },
+    });
+  }
+  cleanup = () => {
+    clearInterval(pulse);
+    client.removeChannel(channel);
+  };
+  const pulse = setInterval(() => {
+    if (!opponent) return;
+    if (Date.now() - lastSeen > 30000) {
+      failed();
+      return;
+    }
+    send({ ping: true });
+  }, 7000);
+  channel
+    .on("broadcast", { event: "match" }, ({ payload: data }) => {
+      if (!data || typeof data.from !== "string" || data.from === id) return;
+      if (!opponent) {
+        if (host && data.hello) {
+          opponent = data.from;
+          friend = label(data.hello);
+          send({ welcome: me, game: mode });
+        } else if (
+          !host &&
+          data.to === id &&
+          data.welcome &&
+          ["grid", "mix"].includes(data.game)
+        ) {
+          opponent = data.from;
+          friend = label(data.welcome);
+          mode = data.game;
+        } else return;
+        clearTimeout(timeout);
+        lastSeen = Date.now();
+        conn = { send };
+        ready();
+        return;
+      }
+      if (data.from !== opponent || data.to !== id) return;
+      lastSeen = Date.now();
+      receive(data);
+    })
+    .subscribe((status) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") return failed();
+      if (status !== "SUBSCRIBED" || joined) return;
+      joined = true;
+      if (!host) return send({ hello: me });
+      clearTimeout(timeout);
+      show(
+        "<h2>" +
+          names[mode] +
+          "</h2><p>Your room code</p><h1>" +
+          code +
+          '</h1><button id="share"></button><p>Waiting for a friend…</p>' +
+          home,
       );
-    clearTimeout(timeout);
-    show(
-      "<h2>" +
-        names[mode] +
-        "</h2><p>Your room code</p><h1>" +
-        code +
-        '</h1><button id="share"></button><p>Waiting for a friend…</p>' +
-        home,
-    );
-    share("Share room link", code);
-  });
-  peer.on("connection", (c) => {
-    if (host && !conn) connect(c);
-    else c.on("open", () => c.close());
-  });
+      share("Share room link", code);
+    });
 }
-function connect(c) {
-  conn = c;
-  c.on("close", failed);
-  c.on("error", failed);
-  c.on("open", () => {
-    clearTimeout(timeout);
-    if (host) {
-      c.send({ game: mode });
-      ready();
-    }
-  });
-  c.on("data", (data) => {
-    if (!data || typeof data !== "object") return;
-    if (!host && ["grid", "mix"].includes(data.game)) {
-      mode = data.game;
-      ready();
-    }
-    if (
-      !host &&
-      mode &&
-      typeof data.board === "string" &&
-      /^[a-z]+$/.test(data.board) &&
-      data.board.length === (mode === "grid" ? 16 : 7)
-    )
-      play(data.board);
-    if (Number.isInteger(data.score) && data.score >= 0 && data.score < 1e6) {
-      other = data.score;
-      if ($("#other")) $("#other").textContent = other;
-    }
-    if (
-      Array.isArray(data.words) &&
-      data.words.length < 1000 &&
-      data.words.every((w) => typeof w === "string" && /^[a-z]{3,16}$/.test(w))
-    ) {
-      remote = data.words;
-      if (!playing && found) results();
-    }
-  });
+function receive(data) {
+  if (
+    !host &&
+    mode &&
+    typeof data.board === "string" &&
+    /^[a-z]+$/.test(data.board) &&
+    data.board.length === (mode === "grid" ? 16 : 7)
+  )
+    play(data.board);
+  if (Number.isInteger(data.score) && data.score >= 0 && data.score < 1e6) {
+    other = data.score;
+    if ($("#other")) $("#other").textContent = other;
+  }
+  if (
+    Array.isArray(data.words) &&
+    data.words.length < 1000 &&
+    data.words.every((w) => typeof w === "string" && /^[a-z]{3,16}$/.test(w))
+  ) {
+    remote = data.words;
+    if (!playing && found) results();
+  }
 }
 function ready() {
   show(
-    "<h1>" +
+    "<h2>" +
+      label(me) +
+      " vs " +
+      friend +
+      "</h2>" +
+      "<h1>" +
       names[mode] +
       "</h1><p>" +
       rules() +
@@ -195,7 +312,7 @@ function play(tiles) {
   found = new Set();
   remote = null;
   playing = true;
-  show(`<section>You <strong id="score">0</strong> ${conn ? '<span>Rival <strong id="other">0</strong></span>' : ""} <strong id="time">60s</strong></section>
+  show(`<section><span>${label(me)} <strong id="score">0</strong></span> ${conn ? "<span>" + friend + ' <strong id="other">0</strong></span>' : ""} <strong id="time">60s</strong></section>
 <h2 id="word" aria-live="polite">3+ letters</h2>
 <div id="tiles" class="${mode}">${[...letters].map((l, i) => '<button data-i="' + i + '">' + l + "</button>").join("")}</div>
 <div class="actions"><button id="clear">Clear</button><button class="mint" id="enter">Enter</button></div>
@@ -297,15 +414,15 @@ function results() {
           ? "It’s a tie"
           : score > rival
             ? "You win!"
-            : "Friend wins!";
+            : friend + " wins!";
   const summary = (words) =>
     [...words]
       .sort((a, b) => b.length - a.length)
       .map((w) => w + " +" + points(w))
       .join(" · ") || "No words";
-  show(`<h1>${title}</h1><h2>You ${score} ${rival === undefined ? "" : " · Friend " + rival}</h2>
+  show(`<h1>${title}</h1><h2>${label(me)} ${score} ${rival === undefined ? "" : " · " + friend + " " + rival}</h2>
 ${conn ? (remote && host ? '<button id="again">Rematch</button>' : "<p>Waiting for your friend…</p>") : '<button id="share"></button>'}
-${home}<h3>Your words</h3><p>${summary(found)}</p>${remote ? "<h3>Friend’s words</h3><p>" + summary(remote) + "</p>" : ""}`);
+${home}<h3>Your words</h3><p>${summary(found)}</p>${remote ? "<h3>" + friend + "’s words</h3><p>" + summary(remote) + "</p>" : ""}`);
   if (!conn)
     share(
       invite ? "Send result back" : "Challenge a friend",

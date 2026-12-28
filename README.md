@@ -6,6 +6,8 @@ Two friends, one board, 60 seconds. A mobile-first progressive web app that work
 
 ## Play together
 
+Enter a nickname and tap the animal to choose one of 12 characters. This browser remembers both automatically. Clear the name to play as Player.
+
 1. Pick **Word Trail** or **Letter Mix** and choose **Create live room**.
 2. Share the link or read out the six-character room code. Your friend opens the link and taps **Join**, or enters the code on the home screen.
 3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can start a rematch.
@@ -33,7 +35,7 @@ The static site lives in `docs/`. Serve it with Python 3 from the repository roo
 python3 -m http.server 8080 --bind 127.0.0.1 -d docs
 ```
 
-Open [localhost](http://127.0.0.1:8080/). No API keys or build step required.
+Open [localhost](http://127.0.0.1:8080/). No build step required. For your own deployment, replace the project URL and browser publishable key in `docs/app.js` with those of your Supabase project. Enable public Realtime channels. Never put a secret or service role key in this site.
 
 For development use Node 24, npm and Chrome.
 
@@ -47,10 +49,10 @@ The browser smoke test needs the local server running and internet access. Run `
 
 ## How rooms work
 
-[PeerJS](https://peerjs.com/docs/) uses a public signaling service to connect the browsers. The host generates a board. Each browser runs its own timer and checks words locally. Scores travel over a WebRTC data channel, followed by both word lists at the end. There is no application database.
+[Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast) relays events on a temporary public channel named after the room code. The host generates a board. Each browser runs its own timer and checks words locally. Scores travel over the room channel, followed by both word lists at the end. Nicknames and characters are saved in local storage and shared in the live room. The app creates no accounts, player tables or match records.
 
-Only share codes with trusted friends. Peers can learn network information such as IP addresses. Rooms are temporary, the first guest takes the seat, and closing a tab can end the match. Network restrictions or mobile backgrounding can interrupt play. There is no server-side score verification, automatic reconnect or saved match history. Use the challenge link if a live connection fails.
+Only share codes with trusted friends. Anyone with the code can listen to or spoof room events. Use a nickname and avoid personal details. Rooms are temporary, the first guest takes the seat, and closing a tab can end the match. Network restrictions or mobile backgrounding can interrupt play. There is no server-side score verification, automatic reconnect or saved match history. Use the challenge link if a live connection fails.
 
 ## Credits
 
-The site includes [Fredoka](docs/font-license.txt), [an-array-of-english-words](docs/words-license.txt) and [PeerJS](docs/peer-license.txt). Third-party licenses are bundled with the site.
+The site includes [Fredoka](docs/font-license.txt), [an-array-of-english-words](docs/words-license.txt) and [Supabase JS](docs/supabase-license.txt). Third-party licenses are bundled with the site.

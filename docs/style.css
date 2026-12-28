@@ -179,3 +179,54 @@ strong {
     padding: 1svh 0;
   }
 }
+.player {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 22px;
+}
+#nickname {
+  flex: 1;
+  text-transform: none;
+  text-align: left;
+}
+#face,
+#choices button {
+  width: 68px;
+  margin: 0;
+  padding: 7px;
+  font-size: 32px;
+  background: #ffa9cc;
+}
+#choices:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 22px;
+}
+#choices button {
+  width: 100%;
+  font-size: min(6vw, 26px);
+  padding: 6px 0;
+}
+#choices button[aria-pressed="true"] {
+  background: #92f4cf;
+}
+section span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+}
+section span strong {
+  display: block;
+  font-size: 22px;
+}
+#time {
+  flex-shrink: 0;
+}
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}

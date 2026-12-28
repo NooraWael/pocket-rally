@@ -1,4 +1,4 @@
-const cacheName = "pocket-rally-v1";
+const cacheName = "pocket-rally-v2";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -6,7 +6,7 @@ self.oninstall = (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "peer.js",
+          "supabase.js",
           "app.js",
           "game.js",
           "style.css",
