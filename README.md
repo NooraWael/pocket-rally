@@ -12,6 +12,8 @@ Enter a nickname and tap the animal to choose one of 12 characters. This browser
 2. Share the link or read out the six-character room code. Your friend opens the link and taps **Join**, or enters the code on the home screen.
 3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can tap **Play again** for a fresh board. Either player can switch games before starting or after both scores arrive. The host taps **Start together** in the same room. No new link is needed.
 
+**Switching apps to send a link?** Return to the same Safari tab. The guest keeps trying while the host is away. The game reconnects on return or when internet access resumes. Tap **Retry now** if needed. A reload can recover the same seat, board and submitted words from that tab’s session storage for up to 30 minutes since the last save. The timer keeps running. Leaving the room clears the saved seat.
+
 Playing later? Choose **Play solo & share**. Send your friend the challenge link after the round. They play the same board and tap **Send result back**. The link contains the letters and scores. Anyone with the link can read, replay or change them.
 
 ## Rules
@@ -51,6 +53,7 @@ npm run typecheck
 npm test
 node check.mjs
 node swipe-check.mjs
+node reconnect-check.mjs
 ```
 
 Edit `src/app.ts` for screen transitions and live play, `src/games/game.ts` for scoring and boards, `src/lib/protocol.ts` for room event validation, and `src/components/player.ts` for the local guest picker. Run `npm run build` and commit the generated JavaScript under `docs/` alongside your source changes. The HTML, CSS, service worker and assets live directly in `docs/`.
@@ -61,7 +64,7 @@ The browser smoke test needs the local server running and internet access. Run `
 
 [Supabase Realtime](https://supabase.com/docs/guides/realtime/broadcast) relays events on a temporary public channel named after the room code. The host generates a board. Each browser runs its own timer and checks words locally. Scores travel over the room channel, followed by both word lists at the end. Nicknames and characters are saved in local storage and shared in the live room. The app creates no accounts, player tables or match records.
 
-Only share codes with trusted friends. Anyone with the code can listen to or spoof room events. Use a nickname and avoid personal details. Rooms are temporary, the first guest takes the seat, and closing a tab can end the match. Network restrictions or mobile backgrounding can interrupt play. There is no server-side score verification, automatic reconnect or saved match history. Use the challenge link if a live connection fails.
+Only share codes with trusted friends. Anyone with the code can listen to or spoof room events. Use a nickname and avoid personal details. Rooms are temporary, the first guest takes the seat, and closing a tab can end the match. Network restrictions or mobile backgrounding can interrupt play. Recovery depends on both players returning to their original tabs. Closing the tab, clearing its storage or opening a new browser may lose your seat. There is no server-side score verification or saved match history. Use the challenge link if a live connection fails.
 
 ## Credits
 

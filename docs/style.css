@@ -686,3 +686,25 @@ figcaption strong {
     font-size: 20px;
   }
 }
+.reconnect:not([hidden]) {
+  position: fixed;
+  bottom: env(safe-area-inset-bottom, 0);
+  left: 0;
+  right: 0;
+  background: #142334;
+  color: white;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font:
+    16px Fredoka,
+    sans-serif;
+  z-index: 4;
+}
+.reconnect button {
+  width: auto;
+  padding: 8px 12px;
+  margin: 0;
+}

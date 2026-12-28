@@ -14,7 +14,13 @@ export function isPacket(value) {
         typeof value.from !== "string")
         return false;
     const data = value;
-    return ((data.to === undefined || typeof data.to === "string") &&
+    return ((data.probe === undefined || data.probe === true) &&
+        (data.round === undefined || typeof data.round === "string") &&
+        (data.remaining === undefined ||
+            (typeof data.remaining === "number" &&
+                Number.isFinite(data.remaining) &&
+                data.remaining >= 0)) &&
+        (data.to === undefined || typeof data.to === "string") &&
         (data.hello === undefined || isPlayer(data.hello)) &&
         (data.welcome === undefined || isPlayer(data.welcome)) &&
         (data.game === undefined || data.game === "grid" || data.game === "mix") &&

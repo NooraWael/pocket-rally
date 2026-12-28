@@ -2,10 +2,17 @@ import type { Mode } from "../games/game.js";
 export type Player = { name: string; face: number };
 export type Message =
   | { hello: Player }
-  | { welcome: Player; game: Mode }
+  | {
+      welcome: Player;
+      game: Mode;
+      board?: string;
+      round?: string;
+      remaining?: number;
+    }
   | { ping: true }
-  | { game: Mode; board?: string }
-  | { score: number; words?: string[] };
+  | { probe: true }
+  | { game: Mode; board?: string; round?: string }
+  | { score: number; words?: string[]; round?: string };
 export type Connection = { send: (message: Message) => void };
 export function isPlayer(value: unknown): value is Player {
   return (
@@ -20,6 +27,9 @@ export function isPlayer(value: unknown): value is Player {
 }
 export function isPacket(value: unknown): value is {
   from: string;
+  probe?: boolean;
+  round?: string;
+  remaining?: number;
   to?: string;
   hello?: Player;
   welcome?: Player;
@@ -37,6 +47,12 @@ export function isPacket(value: unknown): value is {
     return false;
   const data: Record<string, unknown> = value;
   return (
+    (data.probe === undefined || data.probe === true) &&
+    (data.round === undefined || typeof data.round === "string") &&
+    (data.remaining === undefined ||
+      (typeof data.remaining === "number" &&
+        Number.isFinite(data.remaining) &&
+        data.remaining >= 0)) &&
     (data.to === undefined || typeof data.to === "string") &&
     (data.hello === undefined || isPlayer(data.hello)) &&
     (data.welcome === undefined || isPlayer(data.welcome)) &&

@@ -5,7 +5,7 @@ import { $ } from "./lib/dom.js";
 import { isPacket } from "./lib/protocol.js";
 import { label, editor, me, faces } from "./components/player.js";
 const main = $("main");
-let dictionary, conn, host, clock, timeout, mode, letters, score, other, found, remote, playing, invite;
+let dictionary, conn, host, clock, mode, letters, score, other, found, remote, playing, invite;
 let friend = "Friend", cleanup;
 const names = { grid: "Word Trail", mix: "Letter Mix" };
 const home = '<button class="plain" id="home">Back to games</button>';
@@ -18,6 +18,7 @@ function show(html) {
     main.innerHTML = html;
     if ($("#home"))
         $("#home").onclick = () => {
+            cleanup?.();
             history.replaceState(null, "", location.pathname);
             location.reload();
         };
@@ -87,95 +88,314 @@ function share(label, hash) {
         }
     };
 }
-function failed() {
-    cleanup?.();
-    clearInterval(clock);
-    clearTimeout(timeout);
-    playing = false;
-    show("<h1>Room unavailable</h1><p>Check the code and keep both phones online. If the network blocks live play, try a solo challenge link.</p>" +
-        home);
-}
-function room(join) {
-    host = !join;
-    const code = join ||
-        Array.from(crypto.getRandomValues(new Uint8Array(6)), (v) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
-    show("<h2>Connecting…</h2>" + home);
-    timeout = setTimeout(failed, 20000);
-    const client = supabase.createClient("https://dgvqlxjylijisgriwphi.supabase.co", "sb_publishable_JZvoIpul2HGSsN_aN10VSQ_ud7_Y-0s", {
-        auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false,
-        },
-    });
-    const channel = client.channel("rally-v3-" + code);
-    const id = crypto.randomUUID();
-    let opponent, lastSeen = Date.now(), joined = false;
-    function send(data) {
-        channel.send({
-            type: "broadcast",
-            event: "match",
-            payload: { ...data, from: id, to: opponent },
-        });
+const storageKey = "pocket-rally-seat";
+let seat;
+function saveSeat() {
+    if (!seat)
+        return;
+    seat.mode = mode;
+    seat.updated = Date.now();
+    try {
+        sessionStorage.setItem(storageKey, JSON.stringify(seat));
     }
-    cleanup = () => {
-        clearInterval(pulse);
-        client.removeChannel(channel);
+    catch { }
+}
+function restore() {
+    try {
+        const s = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+        if (!s ||
+            s.hash !== location.hash ||
+            Date.now() - s.updated > 30 * 60 * 1000 ||
+            !/^[A-Z0-9]{6}$/.test(s.code) ||
+            !["grid", "mix"].includes(s.mode))
+            return false;
+        mode = s.mode;
+        room(undefined, s);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function room(join, saved) {
+    host = saved?.host ?? !join;
+    const code = saved?.code ||
+        join ||
+        Array.from(crypto.getRandomValues(new Uint8Array(6)), (v) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[v % 32]).join("");
+    seat = saved ?? {
+        id: crypto.randomUUID(),
+        host,
+        code,
+        hash: location.hash,
+        mode: mode ?? "grid",
+        updated: Date.now(),
     };
-    const pulse = setInterval(() => {
-        if (!opponent)
+    mode = seat.mode;
+    const current = seat;
+    saveSeat();
+    const id = current.id;
+    let opponent = current.opponent;
+    let generation = 0, retry = 0, attempts = 0, lastSeen = Date.now(), connected = false, stopped = false;
+    let closeChannel = () => { };
+    let transmit = () => { };
+    const send = (data) => transmit(data);
+    const status = document.createElement("aside");
+    status.hidden = true;
+    status.className = "reconnect";
+    status.setAttribute("role", "status");
+    document.body.append(status);
+    function notice(text = "") {
+        if (status.dataset.message === text)
             return;
-        if (Date.now() - lastSeen > 30000) {
-            failed();
+        status.dataset.message = text;
+        status.hidden = !text;
+        status.textContent = text;
+        if (text) {
+            const button = document.createElement("button");
+            button.textContent = "Retry now";
+            button.onclick = connect;
+            status.append(button);
+        }
+    }
+    function waiting() {
+        if (conn)
+            return;
+        if (host) {
+            show("<h2>" +
+                names[mode] +
+                "</h2><p>Your room code</p><h1>" +
+                code +
+                '</h1><button id="share"></button><p>Waiting for a friend…</p>' +
+                home);
+            share("Share room link", code);
+        }
+        else
+            show("<h2>Joining " +
+                code +
+                "…</h2><p>Waiting for the host to return to the game.</p>" +
+                home);
+    }
+    function sync() {
+        const r = current.round;
+        if (!host) {
+            send({ hello: me });
             return;
         }
-        send({ ping: true });
-    }, 7000);
-    channel
-        .on("broadcast", { event: "match" }, ({ payload: data }) => {
-        if (!isPacket(data) || data.from === id)
+        if (!opponent)
             return;
-        if (!opponent) {
-            if (host && data.hello) {
-                opponent = data.from;
-                friend = label(data.hello);
-                send({ welcome: me, game: mode });
-            }
-            else if (!host && data.to === id && data.welcome && data.game) {
-                opponent = data.from;
-                friend = label(data.welcome);
-                mode = data.game;
-            }
-            else
-                return;
-            clearTimeout(timeout);
-            lastSeen = Date.now();
-            conn = { send };
+        if (!conn) {
+            send({ probe: true });
+            return;
+        }
+        send({
+            welcome: me,
+            game: mode,
+            ...(r
+                ? {
+                    board: r.board,
+                    round: r.id,
+                    remaining: Math.max(0, r.end - Date.now()),
+                }
+                : {}),
+        });
+    }
+    function sendProgress() {
+        if (current.round && conn)
+            send({
+                score,
+                round: current.round.id,
+                ...(!playing ? { words: [...found] } : {}),
+            });
+    }
+    function resume() {
+        const r = current.round;
+        if (!r) {
             ready();
             return;
         }
-        if (data.from !== opponent || data.to !== id)
+        play(r.board, r);
+    }
+    function schedule() {
+        if (stopped || retry)
             return;
-        lastSeen = Date.now();
-        receive(data);
-    })
-        .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
-            return failed();
-        if (status !== "SUBSCRIBED" || joined)
+        connected = false;
+        notice("Reconnecting…");
+        retry = window.setTimeout(connect, Math.min(1000 * 2 ** attempts++, 12000));
+    }
+    function connect() {
+        if (stopped)
             return;
-        joined = true;
-        if (!host)
-            return send({ hello: me });
-        clearTimeout(timeout);
-        show("<h2>" +
-            names[mode] +
-            "</h2><p>Your room code</p><h1>" +
-            code +
-            '</h1><button id="share"></button><p>Waiting for a friend…</p>' +
-            home);
-        share("Share room link", code);
-    });
+        clearTimeout(retry);
+        retry = 0;
+        const token = ++generation;
+        connected = false;
+        transmit = () => { };
+        closeChannel();
+        if (!navigator.onLine) {
+            notice("Waiting for internet…");
+            return;
+        }
+        const client = supabase.createClient("https://dgvqlxjylijisgriwphi.supabase.co", "sb_publishable_JZvoIpul2HGSsN_aN10VSQ_ud7_Y-0s", {
+            auth: {
+                persistSession: false,
+                autoRefreshToken: false,
+                detectSessionInUrl: false,
+            },
+        });
+        const channel = client.channel("rally-v3-" + code);
+        closeChannel = () => {
+            void client
+                .removeChannel(channel)
+                .finally(() => client.realtime.disconnect());
+        };
+        channel
+            .on("broadcast", { event: "match" }, ({ payload: data }) => {
+            if (stopped ||
+                generation !== token ||
+                !isPacket(data) ||
+                data.from === id ||
+                (opponent && opponent !== data.from) ||
+                (data.to && data.to !== id))
+                return;
+            if (!host && data.probe && data.to === id) {
+                sync();
+                return;
+            }
+            const handshake = host ? data.hello : data.welcome;
+            if (!opponent && !handshake)
+                return;
+            if (!host && handshake && (!data.game || data.to !== id))
+                return;
+            lastSeen = Date.now();
+            notice();
+            if (handshake) {
+                const first = !conn;
+                opponent = current.opponent = data.from;
+                friend = label(handshake);
+                conn = { send };
+                if (host) {
+                    if (first)
+                        resume();
+                    sync();
+                }
+                else if (data.game) {
+                    const changed = mode !== data.game;
+                    mode = data.game;
+                    if (data.round &&
+                        data.board &&
+                        data.remaining !== undefined &&
+                        validBoard(data.board, mode)) {
+                        if (current.round?.id !== data.round) {
+                            current.round = {
+                                id: data.round,
+                                board: data.board,
+                                end: Date.now() +
+                                    Math.min(data.remaining, mode === "grid" ? 80000 : 60000),
+                                words: [],
+                            };
+                            resume();
+                        }
+                        else if (first)
+                            resume();
+                    }
+                    else if (first || changed || current.round) {
+                        current.round = undefined;
+                        ready();
+                    }
+                }
+                saveSeat();
+                sendProgress();
+                return;
+            }
+            if (!conn || data.to !== id)
+                return;
+            if (data.round && !data.board && data.round !== current.round?.id)
+                return;
+            receive(data);
+        })
+            .subscribe((state) => {
+            if (stopped || token !== generation)
+                return;
+            if (state !== "SUBSCRIBED") {
+                schedule();
+                return;
+            }
+            clearTimeout(retry);
+            retry = 0;
+            attempts = 0;
+            connected = true;
+            lastSeen = Date.now();
+            transmit = (data) => {
+                void channel
+                    .send({
+                    type: "broadcast",
+                    event: "match",
+                    payload: { ...data, from: id, to: opponent },
+                })
+                    .then((result) => {
+                    if (token === generation && result !== "ok")
+                        schedule();
+                })
+                    .catch(() => {
+                    if (token === generation)
+                        schedule();
+                });
+            };
+            if (!opponent && host)
+                notice();
+            sync();
+            if (host && conn)
+                sendProgress();
+        });
+    }
+    const pulse = setInterval(() => {
+        if (!connected || document.hidden)
+            return;
+        if (!conn) {
+            sync();
+            return;
+        }
+        if (Date.now() - lastSeen > 15000) {
+            notice("Waiting for your friend…");
+            sync();
+        }
+        else
+            send({ ping: true });
+    }, 3000);
+    function wake() {
+        if (!document.hidden)
+            connect();
+    }
+    function visibility() {
+        if (document.hidden)
+            saveSeat();
+        else
+            wake();
+    }
+    function pageshow(e) {
+        if (e.persisted)
+            wake();
+    }
+    window.addEventListener("pageshow", pageshow);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("online", wake);
+    window.addEventListener("offline", schedule);
+    cleanup = () => {
+        stopped = true;
+        generation++;
+        clearInterval(pulse);
+        clearTimeout(retry);
+        closeChannel();
+        try {
+            sessionStorage.removeItem(storageKey);
+        }
+        catch { }
+    };
+    waiting();
+    connect();
+}
+function validBoard(board, mode) {
+    return /^[a-z]+$/.test(board) && board.length === (mode === "grid" ? 16 : 7);
 }
 function switchButton() {
     const next = mode === "grid" ? "mix" : "grid";
@@ -213,7 +433,7 @@ function receive(data) {
         /^[a-z]+$/.test(data.board) &&
         data.board.length === ((data.game ?? mode) === "grid" ? 16 : 7)) {
         mode = data.game ?? mode;
-        play(data.board);
+        play(data.board, undefined, data.round);
         return;
     }
     if (typeof data.score === "number" &&
@@ -233,6 +453,10 @@ function receive(data) {
     }
 }
 function ready() {
+    if (seat) {
+        seat.round = undefined;
+        saveSeat();
+    }
     show("<h2>" +
         label(me) +
         " vs " +
@@ -253,25 +477,27 @@ function ready() {
 }
 function startBoth() {
     if (!conn)
-        return failed();
+        return;
     const tiles = sample && mode === "grid" && !found
         ? sample
         : mode === "grid"
             ? richBoard(dictionary)
             : board(mode);
-    conn.send({ game: mode, board: tiles });
-    play(tiles);
+    const round = crypto.randomUUID();
+    conn.send({ game: mode, board: tiles, round });
+    play(tiles, undefined, round);
 }
 function value(word) {
     if (mode === "mix" || location.hash.startsWith("#v1-grid-"))
         return points(word);
     return trailPoints(word.length);
 }
-function play(tiles) {
+function play(tiles, restored, round) {
     clearInterval(clock);
     letters = tiles;
     score = other = 0;
-    found = new Set();
+    found = new Set(restored?.words ?? []);
+    score = [...found].reduce((n, w) => n + value(w), 0);
     remote = null;
     playing = true;
     const grid = mode === "grid";
@@ -284,7 +510,24 @@ function play(tiles) {
 <div class="actions"><button id="clear">Clear</button><button class="mint" id="enter">Enter</button></div>
 <p id="list"></p>`);
     let path = [], pointer = null, drag = false;
-    const end = Date.now() + (grid ? 80000 : 60000), tilesBox = $("#tiles");
+    const end = restored?.end ?? Date.now() + (grid ? 80000 : 60000), tilesBox = $("#tiles");
+    if (seat) {
+        seat.round = restored ?? {
+            id: round ?? crypto.randomUUID(),
+            board: tiles,
+            end,
+            words: [],
+        };
+        saveSeat();
+        if (restored) {
+            $("#score").textContent = String(score);
+            $("#count").textContent = grid
+                ? "WORDS: " + found.size
+                : found.size + " words";
+            if (!grid)
+                $("#list").textContent = [...found].reverse().join(" · ");
+        }
+    }
     if (grid) {
         tilesBox.insertAdjacentHTML("beforeend", '<svg aria-hidden="true"><polyline/></svg>');
     }
@@ -358,11 +601,15 @@ function play(tiles) {
         if (!dictionary.has(w))
             return draw("Try again");
         found.add(w);
+        if (seat?.round) {
+            seat.round.words.push(w);
+            saveSeat();
+        }
         $("#count").textContent = grid
             ? "WORDS: " + found.size
             : found.size + (found.size === 1 ? " word" : " words");
         score += value(w);
-        conn?.send({ score });
+        conn?.send({ score, round: seat?.round?.id });
         $("#score").textContent = String(score);
         if (!grid)
             $("#list").textContent = [...found].reverse().join(" · ");
@@ -433,7 +680,7 @@ function play(tiles) {
             e.target.dataset.i)
             add(+e.target.dataset.i);
     };
-    clock = setInterval(() => {
+    function tick() {
         const left = Math.ceil((end - Date.now()) / 1000);
         if (left > 0) {
             $("#time").textContent = new Date(left * 1000)
@@ -443,9 +690,11 @@ function play(tiles) {
         }
         clearInterval(clock);
         playing = false;
-        conn?.send({ score, words: [...found] });
+        conn?.send({ score, round: seat?.round?.id, words: [...found] });
         results();
-    }, 100);
+    }
+    clock = setInterval(tick, 100);
+    tick();
 }
 function results() {
     const rival = conn ? other : invite?.target;
@@ -494,7 +743,8 @@ try {
     if (!r.ok)
         throw Error();
     dictionary = new Set((await r.text()).trim().split("\n"));
-    lobby();
+    if (!restore())
+        lobby();
 }
 catch {
     main.textContent = "Couldn’t load the dictionary. Reconnect and reload.";
