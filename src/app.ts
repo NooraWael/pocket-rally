@@ -246,6 +246,7 @@ function room(join?: string, saved?: Seat) {
         ? {
             board: r.board,
             round: r.id,
+            endsAt: r.end,
             remaining: Math.max(0, r.end - Date.now()),
           }
         : {}),
@@ -345,9 +346,10 @@ function room(join?: string, saved?: Seat) {
                 current.round = {
                   id: data.round,
                   board: data.board,
-                  end:
-                    Date.now() +
-                    Math.min(data.remaining, mode === "grid" ? 80000 : 60000),
+                  end: Math.min(
+                    data.endsAt ?? Infinity,
+                    Date.now() + Math.min(data.remaining, roundDuration()),
+                  ),
                   words: [],
                 };
                 resume();
@@ -471,6 +473,7 @@ function bindSwitch() {
 }
 const leave = '<button class="plain" id="home">Leave room</button>';
 function receive(data: {
+  endsAt?: number;
   round?: string;
   game?: Mode;
   board?: string;
@@ -494,7 +497,7 @@ function receive(data: {
     data.board.length === ((data.game ?? mode) === "grid" ? 16 : 7)
   ) {
     mode = data.game ?? mode;
-    play(data.board, undefined, data.round);
+    play(data.board, undefined, data.round, data.endsAt);
     return;
   }
   if (
@@ -548,15 +551,24 @@ function startBoth() {
         ? richBoard(dictionary)
         : board(mode);
   const round = crypto.randomUUID();
-  conn.send({ game: mode, board: tiles, round });
-  play(tiles, undefined, round);
+  const endsAt = Date.now() + roundDuration();
+  conn.send({ game: mode, board: tiles, round, endsAt });
+  play(tiles, undefined, round, endsAt);
 }
 function value(word: string) {
   if (mode === "mix" || location.hash.startsWith("#v1-grid-"))
     return points(word);
   return trailPoints(word.length);
 }
-function play(tiles: string, restored?: Seat["round"], round?: string) {
+function roundDuration() {
+  return mode === "grid" ? 80000 : 60000;
+}
+function play(
+  tiles: string,
+  restored?: Seat["round"],
+  round?: string,
+  endsAt?: number,
+) {
   clearInterval(clock);
   letters = tiles;
   score = other = 0;
@@ -577,7 +589,9 @@ function play(tiles: string, restored?: Seat["round"], round?: string) {
     pointer: number | null = null,
     drag = false;
 
-  const end = restored?.end ?? Date.now() + (grid ? 80000 : 60000),
+  const end =
+      restored?.end ??
+      Math.min(endsAt ?? Infinity, Date.now() + roundDuration()),
     tilesBox = $("#tiles");
   if (seat) {
     seat.round = restored ?? {

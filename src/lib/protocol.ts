@@ -7,11 +7,12 @@ export type Message =
       game: Mode;
       board?: string;
       round?: string;
+      endsAt?: number;
       remaining?: number;
     }
   | { ping: true }
   | { probe: true }
-  | { game: Mode; board?: string; round?: string }
+  | { game: Mode; board?: string; endsAt?: number; round?: string }
   | { score: number; words?: string[]; round?: string };
 export type Connection = { send: (message: Message) => void };
 export function isPlayer(value: unknown): value is Player {
@@ -29,6 +30,7 @@ export function isPacket(value: unknown): value is {
   from: string;
   probe?: boolean;
   round?: string;
+  endsAt?: number;
   remaining?: number;
   to?: string;
   hello?: Player;
@@ -49,6 +51,10 @@ export function isPacket(value: unknown): value is {
   return (
     (data.probe === undefined || data.probe === true) &&
     (data.round === undefined || typeof data.round === "string") &&
+    (data.endsAt === undefined ||
+      (typeof data.endsAt === "number" &&
+        Number.isSafeInteger(data.endsAt) &&
+        data.endsAt > 0)) &&
     (data.remaining === undefined ||
       (typeof data.remaining === "number" &&
         Number.isFinite(data.remaining) &&

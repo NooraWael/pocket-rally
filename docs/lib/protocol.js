@@ -16,6 +16,10 @@ export function isPacket(value) {
     const data = value;
     return ((data.probe === undefined || data.probe === true) &&
         (data.round === undefined || typeof data.round === "string") &&
+        (data.endsAt === undefined ||
+            (typeof data.endsAt === "number" &&
+                Number.isSafeInteger(data.endsAt) &&
+                data.endsAt > 0)) &&
         (data.remaining === undefined ||
             (typeof data.remaining === "number" &&
                 Number.isFinite(data.remaining) &&

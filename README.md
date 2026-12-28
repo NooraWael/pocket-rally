@@ -12,7 +12,7 @@ Enter a nickname and tap the animal to choose one of 12 characters. This browser
 2. Share the link or read out the six-character room code. Your friend opens the link and taps **Join**, or enters the code on the home screen.
 3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can tap **Play again** for a fresh board. Either player can switch games before starting or after both scores arrive. The host taps **Start together** in the same room. No new link is needed.
 
-**Switching apps to send a link?** Return to the same Safari tab. The guest keeps trying while the host is away. The game reconnects on return or when internet access resumes. Tap **Retry now** if needed. A reload can recover the same seat, board and submitted words from that tab’s session storage for up to 30 minutes since the last save. The timer keeps running. If either player leaves mid-round, the other can finish and see their own words and score immediately. The comparison appears if both players submit final scores. You can also share the finished board as a challenge or leave the room. Leaving the room clears the saved seat.
+**Switching apps to send a link?** Return to the same Safari tab. The guest keeps trying while the host is away. The game reconnects on return or when internet access resumes. Tap **Retry now** if needed. A reload can recover the same seat, board and submitted words from that tab’s session storage for up to 30 minutes since the last save. The host sets one end time for both players. Reconnecting never restarts the clock. Keep automatic time enabled on both devices. If either player leaves mid-round, the other can finish and see their own words and score immediately. The comparison appears if both players submit final scores. You can also share the finished board as a challenge or leave the room. Leaving the room clears the saved seat.
 
 Playing later? Choose **Play solo & share**. Send your friend the challenge link after the round. They play the same board and tap **Send result back**. The link contains the letters and scores. Anyone with the link can read, replay or change them.
 
@@ -55,6 +55,7 @@ node check.mjs
 node swipe-check.mjs
 node reconnect-check.mjs
 node finish-check.mjs
+node deadline-check.mjs
 ```
 
 Edit `src/app.ts` for screen transitions and live play, `src/games/game.ts` for scoring and boards, `src/lib/protocol.ts` for room event validation, and `src/components/player.ts` for the local guest picker. Run `npm run build` and commit the generated JavaScript under `docs/` alongside your source changes. The HTML, CSS, service worker and assets live directly in `docs/`.
