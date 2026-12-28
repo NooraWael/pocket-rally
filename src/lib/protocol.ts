@@ -4,7 +4,7 @@ export type Message =
   | { hello: Player }
   | { welcome: Player; game: Mode }
   | { ping: true }
-  | { board: string }
+  | { game: Mode; board?: string }
   | { score: number; words?: string[] };
 export type Connection = { send: (message: Message) => void };
 export function isPlayer(value: unknown): value is Player {
@@ -18,9 +18,7 @@ export function isPlayer(value: unknown): value is Player {
     Number.isInteger(value.face)
   );
 }
-export function isPacket(
-  value: unknown,
-): value is {
+export function isPacket(value: unknown): value is {
   from: string;
   to?: string;
   hello?: Player;

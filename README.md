@@ -10,7 +10,7 @@ Enter a nickname and tap the animal to choose one of 12 characters. This browser
 
 1. Pick **Word Trail** or **Letter Mix** and choose **Create live room**.
 2. Share the link or read out the six-character room code. Your friend opens the link and taps **Join**, or enters the code on the home screen.
-3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can start a rematch.
+3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can tap **Play again** for a fresh board. Either player can switch games before starting or after both scores arrive. The host taps **Start together** in the same room. No new link is needed.
 
 Playing later? Choose **Play solo & share**. Send your friend the challenge link after the round. They play the same board and tap **Send result back**. The link contains the letters and scores. Anyone with the link can read, replay or change them.
 

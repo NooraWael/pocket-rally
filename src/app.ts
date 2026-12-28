@@ -210,15 +210,50 @@ function room(join?: string) {
       share("Share room link", code);
     });
 }
-function receive(data: { board?: string; score?: number; words?: string[] }) {
+function switchButton() {
+  const next = mode === "grid" ? "mix" : "grid";
+  return `<button class="mint" id="switch">Switch to ${names[next]}</button>`;
+}
+function bindSwitch() {
+  const button = document.querySelector<HTMLButtonElement>("#switch");
+  if (!button) return;
+  button.onclick = () => {
+    const game = mode === "grid" ? "mix" : "grid";
+    conn?.send({ game });
+    // The host confirms changes so simultaneous taps cannot split the room.
+    if (host) {
+      mode = game;
+      ready();
+    }
+  };
+}
+const leave = '<button class="plain" id="home">Leave room</button>';
+function receive(data: {
+  game?: Mode;
+  board?: string;
+  score?: number;
+  words?: string[];
+}) {
+  if (data.game && !data.board) {
+    if (playing || data.game === mode || !document.querySelector("#switch"))
+      return;
+    mode = data.game;
+    if (host) conn?.send({ game: mode });
+    ready();
+    return;
+  }
   if (
     !host &&
+    !playing &&
     mode &&
     typeof data.board === "string" &&
     /^[a-z]+$/.test(data.board) &&
-    data.board.length === (mode === "grid" ? 16 : 7)
-  )
+    data.board.length === ((data.game ?? mode) === "grid" ? 16 : 7)
+  ) {
+    mode = data.game ?? mode;
     play(data.board);
+    return;
+  }
   if (
     typeof data.score === "number" &&
     Number.isInteger(data.score) &&
@@ -251,19 +286,21 @@ function ready() {
       (host
         ? '<button id="go">Start together</button>'
         : "<p>Waiting for the host to start…</p>") +
-      home,
+      switchButton() +
+      leave,
   );
+  bindSwitch();
   if (host) $("#go").onclick = startBoth;
 }
 function startBoth() {
   if (!conn) return failed();
   const tiles =
-    sample && !found
+    sample && mode === "grid" && !found
       ? sample
       : mode === "grid"
         ? richBoard(dictionary)
         : board(mode);
-  conn.send({ board: tiles });
+  conn.send({ game: mode, board: tiles });
   play(tiles);
 }
 function value(word: string) {
@@ -483,9 +520,16 @@ function results() {
 <div class="ledger">${sorted.slice(0, 15).map(row).join("") || (words ? "No words" : "Score only")}
 ${sorted.length > 15 ? "<details><summary>" + (sorted.length - 15) + " more</summary>" + sorted.slice(15).map(row).join("") + "</details>" : ""}</div></article>`;
   }
+  const nextRound = !conn
+    ? '<button id="share"></button>'
+    : !remote
+      ? "<p>Waiting for your friend…</p>"
+      : (host
+          ? '<button id="again">Play again</button>'
+          : "<p>Waiting for the host to start…</p>") + switchButton();
   show(`<div class="finish"><h1>${title}</h1><div class="columns">${column(label(me), score, found)}${rival === undefined ? "" : column(conn ? friend : "🎯 Friend", rival, remote)}</div>
-${conn ? (remote && host ? '<button id="again">Rematch</button>' : "<p>Waiting for your friend…</p>") : '<button id="share"></button>'}
-${home}</div>`);
+${nextRound}${conn ? leave : home}</div>`);
+  bindSwitch();
   if (!conn)
     share(
       invite ? "Send result back" : "Challenge a friend",

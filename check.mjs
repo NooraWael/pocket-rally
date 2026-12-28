@@ -33,6 +33,15 @@ try {
   const code = await a.textContent("h1");
   await b.fill("form input", code);
   await b.click("form button");
+  async function switchTo(player, game) {
+    await player.click("#switch");
+    for (const page of [a, b]) {
+      await page.getByRole("heading", { name: game, exact: true }).waitFor();
+      assert.match(await page.textContent("main"), /Nova.*Mika|Mika.*Nova/);
+    }
+  }
+  await switchTo(b, "Letter Mix");
+  await switchTo(a, "Word Trail");
   await a.click("#go");
   await b.waitForSelector("#tiles");
   assert.equal(await a.textContent("#tiles"), await b.textContent("#tiles"));
@@ -100,6 +109,13 @@ try {
   console.log("result passed");
   await a.waitForSelector("#again", { timeout: 110000 });
   await a.screenshot({ path: "/tmp/rally-result.png" });
+  await switchTo(b, "Letter Mix");
+  await a.click("#go");
+  await b.waitForSelector("#tiles.mix");
+  assert.equal(await a.textContent("#tiles"), await b.textContent("#tiles"));
+  assert.equal(await b.locator("#tiles button").count(), 7);
+  console.log("switched after results");
+  await a.waitForSelector("#again", { timeout: 80000 });
   await a.click("#again");
   await b.waitForSelector("#tiles");
   assert.equal(await a.textContent("#tiles"), await b.textContent("#tiles"));
