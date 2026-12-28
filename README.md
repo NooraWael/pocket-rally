@@ -1,0 +1,56 @@
+# Pocket Rally
+
+[Play Pocket Rally](https://noorawael.github.io/pocket-rally/) · [Report a bug](https://github.com/NooraWael/pocket-rally/issues)
+
+Two friends, one board, 60 seconds. A mobile-first progressive web app that works across iPhone, Android and desktop browsers. No accounts or app store downloads.
+
+## Play together
+
+1. Pick **Word Trail** or **Letter Mix** and choose **Create live room**.
+2. Share the link or read out the six-character room code. Your friend opens the link and taps **Join**, or enters the code on the home screen.
+3. Keep both tabs open. The host taps **Start together**. Watch the scores change as you play, then compare word lists. The host can start a rematch.
+
+Playing later? Choose **Play solo & share**. Send your friend the challenge link after the round. They play the same board and tap **Send result back**. The link contains the letters and scores. Anyone with the link can read, replay or change them.
+
+## Rules
+
+| Game | How to play |
+| --- | --- |
+| Word Trail | Swipe across a 4×4 grid of neighboring letters, including diagonals. Lift to submit. You can also tap each tile and press Enter. |
+| Letter Mix | Tap any of seven letters in any order and press Enter. |
+
+Use each tile at most once per word. Words must be unique and contain at least three letters. A word earns its length minus two, squared. CAT earns 1 point, CATS earns 4 and CATER earns 9. The bundled English dictionary includes uncommon words and may omit some valid ones.
+
+## Install and play offline
+
+Open the site in Safari on iPhone and choose Share → Add to Home Screen. On Android, use Chrome’s Install app or Add to Home screen option. After the service worker finishes caching the game, solo rounds work offline. Live rooms require internet access.
+
+## Run locally
+
+The static site lives in `docs/`. Serve it with Python 3 from the repository root.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 -d docs
+```
+
+Open [localhost](http://127.0.0.1:8080/). No API keys or build step required.
+
+For development use Node 24, npm and Chrome.
+
+```sh
+npm ci
+npm test
+node check.mjs
+```
+
+The browser smoke test needs the local server running and internet access. Run `node assets.js` to regenerate the icons and dictionary. Deploy through GitHub Pages from the main branch’s docs directory. Increment the cache version in `docs/sw.js` when changing cached files.
+
+## How rooms work
+
+[PeerJS](https://peerjs.com/docs/) uses a public signaling service to connect the browsers. The host generates a board. Each browser runs its own timer and checks words locally. Scores travel over a WebRTC data channel, followed by both word lists at the end. There is no application database.
+
+Only share codes with trusted friends. Peers can learn network information such as IP addresses. Rooms are temporary, the first guest takes the seat, and closing a tab can end the match. Network restrictions or mobile backgrounding can interrupt play. There is no server-side score verification, automatic reconnect or saved match history. Use the challenge link if a live connection fails.
+
+## Credits
+
+The site includes [Fredoka](docs/font-license.txt), [an-array-of-english-words](docs/words-license.txt) and [PeerJS](docs/peer-license.txt). Third-party licenses are bundled with the site.

@@ -1,0 +1,1 @@
+{"name":"pocket-rally","private":true,"type":"module","scripts":{"test":"node --test","start":"python3 -m http.server 8080 --bind 127.0.0.1 -d docs"},"devDependencies":{"@fontsource/fredoka":"^6.0.0","an-array-of-english-words":"^2.0.0","peerjs":"^1.5.5","playwright":"^1.66.1","prettier":"^3.10.3","sharp":"^0.35.6"}}
