@@ -50,11 +50,12 @@ npm ci
 npm run typecheck
 npm test
 node check.mjs
+node swipe-check.mjs
 ```
 
 Edit `src/app.ts` for screen transitions and live play, `src/games/game.ts` for scoring and boards, `src/lib/protocol.ts` for room event validation, and `src/components/player.ts` for the local guest picker. Run `npm run build` and commit the generated JavaScript under `docs/` alongside your source changes. The HTML, CSS, service worker and assets live directly in `docs/`.
 
-The browser smoke test needs the local server running and internet access. Run `node assets.js` to regenerate the icons and dictionary. Deploy through GitHub Pages from the main branch’s docs directory. Increment the cache version in `docs/sw.js` when changing cached files.
+The browser smoke test needs the local server running and internet access. Run `node wood.mjs` to regenerate the maple texture. Run `node assets.js` to regenerate the icons and dictionary. Deploy through GitHub Pages from the main branch’s docs directory. Increment the cache version in `docs/sw.js` when changing cached files.
 
 ## How rooms work
 

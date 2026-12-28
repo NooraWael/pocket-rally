@@ -36,3 +36,16 @@ test("reject malformed room events before rendering", () => {
   assert.ok(!isPacket({ from: "host", game: "unknown" }));
   assert.ok(!isPacket({ from: "guest", hello: { face: "x" } }));
 });
+import { crossedTiles } from "./docs/games/swipe.js";
+test("fast horizontal, diagonal and reverse strokes preserve tile order", () => {
+  const centers = Array.from({ length: 16 }, (_, i) => ({
+    x: (i % 4) * 10,
+    y: Math.floor(i / 4) * 10,
+  }));
+  const swipe = (from, to) =>
+    crossedTiles(centers, 4, centers[from], centers[to]);
+  assert.deepEqual(swipe(0, 3), [1, 2, 3]);
+  assert.deepEqual(swipe(0, 15), [5, 10, 15]);
+  assert.deepEqual(swipe(3, 0), [2, 1, 0]);
+  assert.deepEqual(swipe(1, 1), []);
+});

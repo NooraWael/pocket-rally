@@ -1,3 +1,4 @@
+import { crossedTiles } from "./games/swipe.js";
 import { board, richBoard, trailPoints, adjacent, points, parse, } from "./games/game.js";
 import { $ } from "./lib/dom.js";
 import { isPacket } from "./lib/protocol.js";
@@ -256,6 +257,23 @@ function play(tiles) {
     if (grid) {
         tilesBox.insertAdjacentHTML("beforeend", '<svg aria-hidden="true"><polyline/></svg>');
     }
+    const buttons = [...tilesBox.querySelectorAll("button")];
+    const line = tilesBox.querySelector("polyline");
+    const badge = $("#word");
+    let centers = [], localCenters = [], radius = 0, previous = null;
+    function measure() {
+        if (!line)
+            return;
+        const origin = tilesBox.querySelector("svg").getBoundingClientRect();
+        centers = buttons.map((button) => {
+            const r = button.getBoundingClientRect();
+            radius = r.width * 0.5;
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        localCenters = centers.map(({ x, y }) => [x - origin.left, y - origin.top].join(","));
+    }
+    if (grid)
+        measure();
     let fade;
     function draw(message) {
         clearTimeout(fade);
@@ -270,7 +288,6 @@ function play(tiles) {
         const w = path.map((i) => letters[i]).join("");
         const valid = grid && dictionary.has(w) && !found.has(w);
         const repeat = grid && found.has(w);
-        const badge = $("#word");
         badge.textContent =
             message ||
                 (valid
@@ -282,26 +299,21 @@ function play(tiles) {
             valid || message?.includes("+") ? "valid" : repeat ? "repeat" : "";
         if (grid) {
             tilesBox.dataset.state = valid ? "valid" : repeat ? "repeat" : "";
-            const centers = path.map((i) => {
-                const tile = tilesBox.children[i];
-                return [
-                    tile.offsetLeft + tile.offsetWidth / 2,
-                    tile.offsetTop + tile.offsetHeight / 2,
-                ].join(",");
-            });
-            $("polyline").setAttribute("points", centers.join(" "));
+            line?.setAttribute("points", path.map((i) => localCenters[i]).join(" "));
         }
-        tilesBox
-            .querySelectorAll("button")
-            .forEach((el, i) => el.classList.toggle("active", path.includes(i)));
+        buttons.forEach((el, i) => el.classList.toggle("active", path.includes(i)));
     }
-    function add(i) {
+    function add(i, paint = true) {
         if (path.length > 1 && path.at(-2) === i)
             path.pop();
         else if (!path.includes(i) &&
             (!path.length || mode === "mix" || adjacent(path.at(-1), i)))
             path.push(i);
-        draw();
+        else
+            return false;
+        if (paint)
+            draw();
+        return true;
     }
     function submit() {
         if (!playing || Date.now() >= end)
@@ -321,7 +333,8 @@ function play(tiles) {
         score += value(w);
         conn?.send({ score });
         $("#score").textContent = String(score);
-        $("#list").textContent = [...found].reverse().join(" · ");
+        if (!grid)
+            $("#list").textContent = [...found].reverse().join(" · ");
         draw(w.toUpperCase() + " (+" + value(w) + ")");
     }
     $("#enter").onclick = submit;
@@ -334,31 +347,43 @@ function play(tiles) {
             !(e.target instanceof HTMLButtonElement) ||
             !e.target.dataset.i)
             return;
+        if (grid) {
+            measure();
+            previous = { x: e.clientX, y: e.clientY };
+        }
         pointer = e.pointerId;
         drag = false;
         tilesBox.setPointerCapture(pointer);
         add(+e.target.dataset.i);
     };
-    tilesBox.onpointermove = (e) => {
-        if (e.pointerId !== pointer || mode !== "grid")
+    function trace(e) {
+        if (!grid || !previous)
             return;
-        const tile = document.elementFromPoint(e.clientX, e.clientY);
-        if (!(tile instanceof HTMLButtonElement))
-            return;
-        const i = tile.dataset.i;
-        if (i !== undefined) {
-            const box = tile.getBoundingClientRect();
-            if (Math.hypot(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2) >
-                box.width * 0.47)
-                return;
+        const next = { x: e.clientX, y: e.clientY };
+        let changed = false;
+        for (const index of crossedTiles(centers, radius, previous, next)) {
+            if (index !== path.at(-1) && add(index, false))
+                changed = true;
         }
-        if (i !== undefined && +i !== path.at(-1)) {
+        previous = next;
+        if (changed) {
             drag = true;
-            add(+i);
+            draw();
         }
+    }
+    tilesBox.onpointermove = (e) => {
+        if (e.pointerId !== pointer || !grid)
+            return;
+        const samples = e.getCoalescedEvents?.();
+        if (samples?.length)
+            for (const sample of samples)
+                trace(sample);
+        trace(e);
     };
     tilesBox.onpointerup = (e) => {
         if (e.pointerId === pointer) {
+            trace(e);
+            previous = null;
             pointer = null;
             if (drag)
                 submit();

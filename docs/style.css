@@ -442,42 +442,44 @@ h1 {
 .trail #word[data-state="repeat"] {
   background: #ffcf73;
 }
+.trail main {
+  container-type: inline-size;
+}
 #tiles.grid {
   position: relative;
   max-width: none;
-  background: linear-gradient(140deg, #314635, #1e3324);
-  border: 5px solid #a8f698;
-  border-radius: 5%;
-  padding: 3%;
-  gap: min(2vw, 1.2svh, 11px);
+  background: #455e45;
+  border: 1.58cqw solid #91e489;
+  border-radius: 5.3%;
+  padding: 3.75%;
+  gap: 3.15cqw;
   box-shadow:
-    0 14px 14px #1a371d77,
-    inset 0 2px 6px #0006;
+    0 4cqw 4cqw #1a371d77,
+    inset 0 1cqw 3cqw #14241355;
   isolation: isolate;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 #tiles.grid button {
   font:
-    700 min(11vw, 6.65svh, 60px)/1 Arial,
+    700 15.3cqw/1 Arial,
     sans-serif;
-  color: #090705;
+  color: #040403;
   border: 0;
   border-radius: 9%;
   transform: none;
-  background:
-    repeating-linear-gradient(
-      177deg,
-      #fff2 0,
-      transparent 3px,
-      #ad5b0c0c 5px,
-      transparent 9px
-    ),
-    linear-gradient(#ffdfac, #efc394 38%, #ffdda3 74%, #eec28b);
+  background: url("maple.webp") center / 112% 112% #edc893;
   box-shadow:
-    inset 0 2px 2px #fff9,
-    inset 0 -2px 2px #99521e55,
-    0 2px 4px #0004;
-  text-shadow: 0 1px #fff8;
+    inset 0 0 1.9cqw 0.45cqw #fff5db99,
+    inset 0 0.35cqw 0.6cqw #fff9,
+    0 2.65cqw 1.65cqw -0.55cqw #10190f99;
+  text-shadow: 0 0.32cqw #fff9;
+}
+#tiles.grid button:nth-child(3n) {
+  background-position: left top;
+}
+#tiles.grid button:nth-child(4n + 2) {
+  background-position: right bottom;
 }
 #tiles.grid .active {
   background: #fff0c3 !important;
