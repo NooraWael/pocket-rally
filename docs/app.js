@@ -637,15 +637,56 @@ function play(tiles, restored, round, endsAt) {
         draw(w.toUpperCase() + " (+" + value(w) + ")");
     }
     $("#enter").onclick = submit;
-    $("#clear").onclick = () => {
+    let startTile = -1;
+    function resetInput() {
+        const captured = pointer;
+        pointer = null;
+        previous = null;
+        drag = false;
+        startTile = -1;
+        if (captured !== null && tilesBox.hasPointerCapture(captured))
+            tilesBox.releasePointerCapture(captured);
         path = [];
         draw();
+    }
+    function tapTile(i) {
+        if (path.at(-1) === i) {
+            path.pop();
+            draw();
+            return;
+        }
+        if (grid && path.length && !adjacent(path.at(-1), i))
+            path = [];
+        add(i);
+    }
+    const clear = $("#clear");
+    clear.onpointerdown = (e) => {
+        if (e.button === 0)
+            resetInput();
     };
+    clear.onclick = (e) => {
+        if (e.detail === 0)
+            resetInput();
+    };
+    const handlers = new AbortController();
+    function interrupted() {
+        if (pointer !== null)
+            resetInput();
+    }
+    window.addEventListener("blur", interrupted, { signal: handlers.signal });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden)
+            interrupted();
+    }, { signal: handlers.signal });
+    tilesBox.oncontextmenu = (e) => e.preventDefault();
     tilesBox.onpointerdown = (e) => {
         if (!e.isPrimary ||
+            e.button !== 0 ||
             !(e.target instanceof HTMLButtonElement) ||
             !e.target.dataset.i)
             return;
+        interrupted();
+        startTile = +e.target.dataset.i;
         if (grid) {
             measure();
             previous = { x: e.clientX, y: e.clientY };
@@ -653,7 +694,7 @@ function play(tiles, restored, round, endsAt) {
         pointer = e.pointerId;
         drag = false;
         tilesBox.setPointerCapture(pointer);
-        add(+e.target.dataset.i);
+        tapTile(startTile);
     };
     function trace(e) {
         if (!grid || !previous)
@@ -661,6 +702,12 @@ function play(tiles, restored, round, endsAt) {
         const next = { x: e.clientX, y: e.clientY };
         let changed = false;
         for (const index of crossedTiles(centers, radius, previous, next)) {
+            // A new swipe starts at its own first tile, even after an accidental tap.
+            if (!drag && !changed) {
+                if (index === startTile || !adjacent(startTile, index))
+                    continue;
+                path = [startTile];
+            }
             if (index !== path.at(-1) && add(index, false))
                 changed = true;
         }
@@ -690,16 +737,19 @@ function play(tiles, restored, round, endsAt) {
                 draw();
         }
     };
-    tilesBox.onpointercancel = () => {
-        pointer = null;
-        path = [];
-        draw();
+    tilesBox.onpointercancel = (e) => {
+        if (e.pointerId === pointer)
+            resetInput();
+    };
+    tilesBox.onlostpointercapture = (e) => {
+        if (e.target === tilesBox && e.pointerId === pointer)
+            resetInput();
     };
     tilesBox.onclick = (e) => {
         if (e.detail === 0 &&
             e.target instanceof HTMLButtonElement &&
             e.target.dataset.i)
-            add(+e.target.dataset.i);
+            tapTile(+e.target.dataset.i);
     };
     function tick() {
         const left = Math.ceil((end - Date.now()) / 1000);
@@ -710,6 +760,8 @@ function play(tiles, restored, round, endsAt) {
             return;
         }
         clearInterval(clock);
+        handlers.abort();
+        clearTimeout(fade);
         playing = false;
         conn?.send({ score, round: seat?.round?.id, words: [...found] });
         results();

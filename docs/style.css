@@ -494,6 +494,12 @@ h1 {
 .trail #list {
   display: none;
 }
+.actions button {
+  touch-action: manipulation;
+  min-height: 46px;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .trail .actions button {
   background: #355933;
   color: white;

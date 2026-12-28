@@ -53,6 +53,7 @@ npm run typecheck
 npm test
 node check.mjs
 node swipe-check.mjs
+node touch-check.mjs
 node reconnect-check.mjs
 node finish-check.mjs
 node deadline-check.mjs
