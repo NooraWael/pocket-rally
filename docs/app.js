@@ -2,7 +2,7 @@ import { guide } from "./components/guide.js";
 import { crossedTiles } from "./games/swipe.js";
 import { board, richBoard, trailPoints, adjacent, points, parse, } from "./games/game.js";
 import { $ } from "./lib/dom.js";
-import { isPacket } from "./lib/protocol.js";
+import { isPlayer, isPacket, } from "./lib/protocol.js";
 import { label, editor, me, faces } from "./components/player.js";
 const main = $("main");
 let dictionary, conn, host, clock, mode, letters, score, other, found, remote, playing, invite;
@@ -271,6 +271,7 @@ function room(join, saved) {
             if (handshake) {
                 const first = !conn;
                 opponent = current.opponent = data.from;
+                current.rival = handshake;
                 friend = label(handshake);
                 conn = { send };
                 if (host) {
@@ -356,7 +357,8 @@ function room(join, saved) {
             return;
         }
         if (Date.now() - lastSeen > 15000) {
-            notice("Waiting for your friend…");
+            if (!current.round)
+                notice("Waiting for your friend…");
             sync();
         }
         else
@@ -391,7 +393,21 @@ function room(join, saved) {
         }
         catch { }
     };
-    waiting();
+    // A round belongs to each browser. Restore it before the peer responds.
+    const savedRound = current.round;
+    if (opponent &&
+        savedRound &&
+        validBoard(savedRound.board, mode) &&
+        Number.isFinite(savedRound.end) &&
+        Array.isArray(savedRound.words) &&
+        savedRound.words.every((word) => typeof word === "string" && /^[a-z]{3,16}$/.test(word))) {
+        if (isPlayer(current.rival))
+            friend = label(current.rival);
+        conn = { send };
+        resume();
+    }
+    else
+        waiting();
     connect();
 }
 function validBoard(board, mode) {
@@ -697,9 +713,11 @@ function play(tiles, restored, round) {
     tick();
 }
 function results() {
-    const rival = conn ? other : invite?.target;
-    const title = conn && !remote
-        ? "Finishing…"
+    // Never treat a partial score as a finished match.
+    const soloResult = !!conn && !remote;
+    const rival = conn ? (remote ? other : undefined) : invite?.target;
+    const title = soloResult
+        ? "Round complete"
         : rival === undefined
             ? "Time’s up"
             : score === rival
@@ -721,14 +739,14 @@ ${sorted.length > 15 ? "<details><summary>" + (sorted.length - 15) + " more</sum
     const nextRound = !conn
         ? '<button id="share"></button>'
         : !remote
-            ? "<p>Waiting for your friend…</p>"
+            ? `<p>Your friend’s score will appear if they finish.</p><button id="share"></button>`
             : (host
                 ? '<button id="again">Play again</button>'
                 : "<p>Waiting for the host to start…</p>") + switchButton();
     show(`<div class="finish"><h1>${title}</h1><div class="columns">${column(label(me), score, found)}${rival === undefined ? "" : column(conn ? friend : "🎯 Friend", rival, remote)}</div>
 ${nextRound}${conn ? leave : home}</div>`);
     bindSwitch();
-    if (!conn)
+    if (!conn || soloResult)
         share(invite ? "Send result back" : "Challenge a friend", invite
             ? location.hash.slice(1) + "-" + score
             : "v2-" + mode + "-" + letters + "-" + score);

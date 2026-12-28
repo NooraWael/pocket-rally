@@ -47,7 +47,8 @@ try {
   }
   await a.context().setOffline(true);
   await a.reload();
-  await a.waitForSelector("#share");
+  await a.waitForSelector("#tiles");
+  assert.equal(await a.textContent("#score"), "400");
   await b.waitForTimeout(32000);
   await a.context().setOffline(false);
   await a.waitForSelector("#tiles");
