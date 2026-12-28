@@ -7,8 +7,9 @@
 }
 body {
   margin: 0;
-  background: #3249cc radial-gradient(#ffffff12 1.5px, transparent 2px)
-    center/23px 23px;
+  min-height: 100svh;
+  background: #1c2d40 radial-gradient(ellipse at 50% 38%, #2c4055, #142334 92%)
+    no-repeat;
   color: white;
   text-align: center;
   font:
@@ -232,25 +233,6 @@ h3 {
 }
 #count {
   margin-top: 8px;
-}
-body {
-  background:
-    radial-gradient(ellipse, #ffffff08 20%, #06111ea6),
-    repeating-linear-gradient(
-      178deg,
-      #ffffff04 0,
-      transparent 3px,
-      #0001 5px,
-      transparent 7px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      #26394d,
-      #18293a 3px,
-      #314458 6px,
-      #213448 108px
-    );
-  min-height: 100svh;
 }
 header {
   display: none;
