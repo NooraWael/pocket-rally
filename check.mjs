@@ -34,9 +34,50 @@ try {
   await a.click("#go");
   await b.waitForSelector("#tiles");
   assert.equal(await a.textContent("#tiles"), await b.textContent("#tiles"));
-  assert.match(await b.textContent("section"), /Nova/);
-  assert.match(await a.textContent("section"), /Mika/);
+  assert.match(await b.textContent("main"), /Nova/);
+  assert.match(await a.textContent("main"), /Mika/);
   console.log("same board");
+  const trail = await page("#v2-grid-nerorafadyfmpvty-100");
+  await trail.click("#solo");
+  assert.equal(await trail.textContent("#time"), "01:30");
+  async function swipe() {
+    for (const i of [4, 5, 10, 14]) {
+      const box = await trail.locator('[data-i="' + i + '"]').boundingBox();
+      await trail.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+        steps: i === 4 ? 1 : 10,
+      });
+      if (i === 4) await trail.mouse.down();
+    }
+  }
+  await swipe();
+  assert.equal(await trail.textContent("#word"), "RAFT (+400)");
+  assert.equal(await trail.textContent("#score"), "0");
+  await trail.screenshot({ path: "/tmp/rally-raft.png" });
+  await trail.mouse.up();
+  assert.equal(await trail.textContent("#score"), "400");
+  await swipe();
+  await trail.mouse.up();
+  assert.equal(await trail.textContent("#score"), "400");
+  console.log("RAFT preview, release and duplicate passed");
+  const example = await page("#board-codsaserttewharh");
+  await example.waitForSelector("#solo");
+  await example.clock.install();
+  await example.click("#solo");
+  for (const i of [0, 4, 5, 9, 6, 7, 3]) {
+    const box = await example.locator('[data-i="' + i + '"]').boundingBox();
+    await example.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: i === 0 ? 1 : 10,
+    });
+    if (i === 0) await example.mouse.down();
+  }
+  assert.equal(await example.textContent("#word"), "CASTERS (+1800)");
+  await example.screenshot({ path: "/tmp/rally-casters.png" });
+  await example.mouse.up();
+  assert.equal(await example.textContent("#score"), "1800");
+  await example.clock.fastForward(91000);
+  await example.waitForSelector(".ledger");
+  assert.match(await example.textContent(".ledger"), /casters1800/);
+  console.log("CASTERS and final score passed");
   const solo = await page("#v1-mix-planets-5");
   await solo.waitForSelector("#solo");
   await solo.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -53,10 +94,10 @@ try {
   console.log("offline scoring passed");
   await solo.context().setOffline(false);
   await solo.goto(url + "#v1-mix-planets-5-4");
-  await solo.reload();
   await solo.getByText("Final score").waitFor();
   console.log("result passed");
-  await a.waitForSelector("#again", { timeout: 75000 });
+  await a.waitForSelector("#again", { timeout: 110000 });
+  await a.screenshot({ path: "/tmp/rally-result.png" });
   await a.click("#again");
   await b.waitForSelector("#tiles");
   assert.equal(await a.textContent("#tiles"), await b.textContent("#tiles"));

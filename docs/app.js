@@ -1,4 +1,11 @@
-import { board, adjacent, points, parse } from "./game.js";
+import {
+  board,
+  richBoard,
+  trailPoints,
+  adjacent,
+  points,
+  parse,
+} from "./game.js";
 const $ = (s) => document.querySelector(s),
   main = $("main");
 let dictionary,
@@ -18,9 +25,18 @@ const names = { grid: "Word Trail", mix: "Letter Mix" };
 const home = '<button class="plain" id="home">Back to games</button>';
 const rules = () =>
   mode === "grid"
-    ? "Swipe through touching letters, even diagonally. Lift to score."
-    : "Tap letters in any order, then hit Enter.";
+    ? "90 seconds. Swipe through touching letters, even diagonally. Lift to score."
+    : "60 seconds. Tap letters in any order, then hit Enter.";
 function show(html) {
+  document.body.classList.toggle(
+    "trail",
+    mode === "grid" && html.includes('id="tiles"'),
+  );
+  document.body.classList.toggle("finished", html.includes('class="finish"'));
+  document.querySelector("meta[name=theme-color]").content = document.body
+    .className
+    ? "#507751"
+    : "#1c2d40";
   main.innerHTML = html;
   if ($("#home"))
     $("#home").onclick = () => {
@@ -103,7 +119,12 @@ function editor() {
   $("#face").onclick = () => ($("#choices").hidden = !$("#choices").hidden);
   render();
 }
+const sample = /^#board-([a-z]{16})$/.exec(location.hash)?.[1];
 function lobby() {
+  if (sample) {
+    mode = "grid";
+    return setup();
+  }
   invite = parse(location.hash);
   if (invite) {
     ({ mode, letters } = invite);
@@ -119,12 +140,12 @@ function lobby() {
     return setup();
   }
   const code = location.hash.slice(1).toUpperCase();
-  show(`<div class="hero"><i>R</i><i>A</i><i>L</i><i>L</i><i>Y</i></div>
+  show(`<div class="brand"><div class="mascot">🐸</div><div><small>POCKET</small>RALLY</div></div>
 <div class="player"><button id="face" aria-label="Change character"></button><input id="nickname" placeholder="Your nickname" maxlength="14" aria-label="Nickname" autocomplete="off"></div><div hidden id="choices"></div>
-<button class="game" id="grid"><b>▦</b>Word Trail<small>Swipe a path</small></button>
-<button class="game mint" id="mix"><b>⇄</b>Letter Mix<small>Make anagrams</small></button>
+<button class="game" id="grid"><b class="mini"><i>W</i><i>O</i><i>R</i><i>D</i></b>Word Trail<small>Swipe a path</small></button>
+<button class="game mint" id="mix"><b class="mixmark">A</b>Letter Mix<small>Make anagrams</small></button>
 <form><input aria-label="Room code" maxlength="6" placeholder="Room code" required pattern="[a-zA-Z0-9]{6}"><button>Join</button></form>
-<p>60 seconds · Solo or with a friend</p>`);
+<p>Solo or with a friend</p>`);
   editor();
   for (const id of Object.keys(names))
     $("#" + id).onclick = () => {
@@ -142,7 +163,12 @@ function setup() {
 ${invite ? "<h2>Beat " + invite.target + " points</h2>" : '<button id="create">Create live room</button>'}
 <button class="mint" id="solo">${invite ? "Start challenge" : "Play solo & share"}</button>${home}`);
   if (!invite) $("#create").onclick = () => room();
-  $("#solo").onclick = () => play(invite?.letters || board(mode));
+  $("#solo").onclick = () =>
+    play(
+      invite?.letters ||
+        sample ||
+        (mode === "grid" ? richBoard(dictionary) : board(mode)),
+    );
 }
 function share(label, hash) {
   const url = location.origin + location.pathname + "#" + hash;
@@ -190,7 +216,7 @@ function room(join) {
       },
     },
   );
-  const channel = client.channel("rally-v2-" + code);
+  const channel = client.channel("rally-v3-" + code);
   const id = crypto.randomUUID();
   let opponent,
     lastSeen = Date.now(),
@@ -301,9 +327,19 @@ function ready() {
   if (host) $("#go").onclick = startBoth;
 }
 function startBoth() {
-  const tiles = board(mode);
+  const tiles =
+    sample && !found
+      ? sample
+      : mode === "grid"
+        ? richBoard(dictionary)
+        : board(mode);
   conn.send({ board: tiles });
   play(tiles);
+}
+function value(word) {
+  if (mode === "mix" || location.hash.startsWith("#v1-grid-"))
+    return points(word);
+  return trailPoints(word.length);
 }
 function play(tiles) {
   clearInterval(clock);
@@ -312,27 +348,67 @@ function play(tiles) {
   found = new Set();
   remote = null;
   playing = true;
-  show(`<section><span>${label(me)} <strong id="score">0</strong></span> ${conn ? "<span>" + friend + ' <strong id="other">0</strong></span>' : ""} <strong id="time">60s</strong></section>
-<h2 id="word" aria-live="polite">3+ letters</h2>
+  const grid = mode === "grid";
+  const panel = grid
+    ? `<section><div class="portrait">${faces[me.face]}</div><div class="totals"><div id="count">WORDS: 0</div><div>SCORE: <strong id="score">0</strong></div></div><strong id="time">01:30</strong></section>
+<div class="rival">${label(me)}${conn ? " · " + friend + ' <span id="other">0</span>' : ""}</div>`
+    : `<section><span>${label(me)} <strong id="score">0</strong></span> ${conn ? "<span>" + friend + ' <strong id="other">0</strong></span>' : ""} <strong id="time">01:00</strong></section><div id="count">0 words</div>`;
+  show(`${panel}<div class="preview"><h2 id="word" aria-live="polite">${grid ? "" : "3+ letters"}</h2></div>
 <div id="tiles" class="${mode}">${[...letters].map((l, i) => '<button data-i="' + i + '">' + l + "</button>").join("")}</div>
 <div class="actions"><button id="clear">Clear</button><button class="mint" id="enter">Enter</button></div>
 <p id="list"></p>`);
   let path = [],
     pointer,
     drag = false;
-  const end = Date.now() + 60000,
+
+  const end = Date.now() + (grid ? 90000 : 60000),
     tilesBox = $("#tiles");
-  function draw(message) {
-    [...tilesBox.children].forEach((el, i) =>
-      el.classList.toggle("active", path.includes(i)),
+  if (grid) {
+    tilesBox.insertAdjacentHTML(
+      "beforeend",
+      '<svg aria-hidden="true"><polyline/></svg>',
     );
-    $("#word").textContent =
+  }
+  let fade;
+  function draw(message) {
+    clearTimeout(fade);
+    if (grid) {
+      $(".actions").classList.toggle(
+        "tapping",
+        !!path.length && !drag && pointer == null,
+      );
+      if (!path.length)
+        fade = setTimeout(() => {
+          if (playing && $("#word")) $("#word").textContent = "";
+        }, 500);
+    }
+    const w = path.map((i) => letters[i]).join("");
+    const valid = grid && dictionary.has(w) && !found.has(w);
+    const repeat = grid && found.has(w);
+    const badge = $("#word");
+    badge.textContent =
       message ||
-      path
-        .map((i) => letters[i])
-        .join("")
-        .toUpperCase() ||
-      "…";
+      (valid
+        ? w.toUpperCase() + " (+" + value(w) + ")"
+        : repeat
+          ? w.toUpperCase() + " (found)"
+          : w.toUpperCase() || "…");
+    badge.dataset.state =
+      valid || message?.includes("+") ? "valid" : repeat ? "repeat" : "";
+    if (grid) {
+      tilesBox.dataset.state = valid ? "valid" : repeat ? "repeat" : "";
+      const centers = path.map((i) => {
+        const tile = tilesBox.children[i];
+        return [
+          tile.offsetLeft + tile.offsetWidth / 2,
+          tile.offsetTop + tile.offsetHeight / 2,
+        ].join(",");
+      });
+      $("polyline").setAttribute("points", centers.join(" "));
+    }
+    tilesBox
+      .querySelectorAll("button")
+      .forEach((el, i) => el.classList.toggle("active", path.includes(i)));
   }
   function add(i) {
     if (path.length > 1 && path.at(-2) === i) path.pop();
@@ -351,11 +427,14 @@ function play(tiles) {
     if (found.has(w)) return draw("Already found");
     if (!dictionary.has(w)) return draw("Try again");
     found.add(w);
-    score += points(w);
+    $("#count").textContent = grid
+      ? "WORDS: " + found.size
+      : found.size + (found.size === 1 ? " word" : " words");
+    score += value(w);
     conn?.send({ score });
     $("#score").textContent = score;
     $("#list").textContent = [...found].reverse().join(" · ");
-    draw(w.toUpperCase() + " +" + points(w));
+    draw(w.toUpperCase() + " (+" + value(w) + ")");
   }
   $("#enter").onclick = submit;
   $("#clear").onclick = () => {
@@ -371,7 +450,19 @@ function play(tiles) {
   };
   tilesBox.onpointermove = (e) => {
     if (e.pointerId !== pointer || mode !== "grid") return;
-    const i = document.elementFromPoint(e.clientX, e.clientY)?.dataset.i;
+    const tile = document.elementFromPoint(e.clientX, e.clientY);
+    const i = tile?.dataset.i;
+    if (i !== undefined) {
+      const box = tile.getBoundingClientRect();
+      if (
+        Math.hypot(
+          e.clientX - box.left - box.width / 2,
+          e.clientY - box.top - box.height / 2,
+        ) >
+        box.width * 0.47
+      )
+        return;
+    }
     if (i !== undefined && +i !== path.at(-1)) {
       drag = true;
       add(+i);
@@ -381,6 +472,7 @@ function play(tiles) {
     if (e.pointerId === pointer) {
       pointer = null;
       if (drag) submit();
+      else if (grid) draw();
     }
   };
   tilesBox.onpointercancel = () => {
@@ -394,7 +486,9 @@ function play(tiles) {
   clock = setInterval(() => {
     const left = Math.ceil((end - Date.now()) / 1000);
     if (left > 0) {
-      $("#time").textContent = left + "s";
+      $("#time").textContent = new Date(left * 1000)
+        .toISOString()
+        .slice(14, 19);
       return;
     }
     clearInterval(clock);
@@ -415,23 +509,31 @@ function results() {
           : score > rival
             ? "You win!"
             : friend + " wins!";
-  const summary = (words) =>
-    [...words]
-      .sort((a, b) => b.length - a.length)
-      .map((w) => w + " +" + points(w))
-      .join(" · ") || "No words";
-  show(`<h1>${title}</h1><h2>${label(me)} ${score} ${rival === undefined ? "" : " · " + friend + " " + rival}</h2>
+  function column(player, total, words) {
+    const sorted = words
+      ? [...words].sort((a, b) => value(b) - value(a) || a.localeCompare(b))
+      : [];
+    const [icon, ...name] = player.split(" ");
+    const row = (w) =>
+      '<div class="row"><mark>' + w + "</mark><em>" + value(w) + "</em></div>";
+    return `<article><div class="portrait">${icon}</div><div class="name">${name.join(" ")}</div>
+<div class="paper">${words ? "WORDS: " + sorted.length : ""}<div>SCORE: ${total}</div></div>
+<div class="ledger">${sorted.slice(0, 15).map(row).join("") || (words ? "No words" : "Score only")}
+${sorted.length > 15 ? "<details><summary>" + (sorted.length - 15) + " more</summary>" + sorted.slice(15).map(row).join("") + "</details>" : ""}</div></article>`;
+  }
+  show(`<div class="finish"><h1>${title}</h1><div class="columns">${column(label(me), score, found)}${rival === undefined ? "" : column(conn ? friend : "🎯 Friend", rival, remote)}</div>
 ${conn ? (remote && host ? '<button id="again">Rematch</button>' : "<p>Waiting for your friend…</p>") : '<button id="share"></button>'}
-${home}<h3>Your words</h3><p>${summary(found)}</p>${remote ? "<h3>" + friend + "’s words</h3><p>" + summary(remote) + "</p>" : ""}`);
+${home}</div>`);
   if (!conn)
     share(
       invite ? "Send result back" : "Challenge a friend",
       invite
         ? location.hash.slice(1) + "-" + score
-        : "v1-" + mode + "-" + letters + "-" + score,
+        : "v2-" + mode + "-" + letters + "-" + score,
     );
   if ($("#again")) $("#again").onclick = startBoth;
 }
+window.addEventListener("hashchange", () => location.reload());
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 try {
   const r = await fetch("words.txt");

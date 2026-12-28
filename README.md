@@ -2,7 +2,7 @@
 
 [Play Pocket Rally](https://noorawael.github.io/pocket-rally/) · [Report a bug](https://github.com/NooraWael/pocket-rally/issues)
 
-Two friends, one board, 60 seconds. A mobile-first progressive web app that works across iPhone, Android and desktop browsers. No accounts or app store downloads.
+Two friends, one board. Play a 90-second Word Trail round or a 60-second Letter Mix round. A mobile-first progressive web app that works across iPhone, Android and desktop browsers. No accounts or app store downloads.
 
 ## Play together
 
@@ -21,7 +21,11 @@ Playing later? Choose **Play solo & share**. Send your friend the challenge link
 | Word Trail | Swipe across a 4×4 grid of neighboring letters, including diagonals. Lift to submit. You can also tap each tile and press Enter. |
 | Letter Mix | Tap any of seven letters in any order and press Enter. |
 
-Use each tile at most once per word. Words must be unique and contain at least three letters. A word earns its length minus two, squared. CAT earns 1 point, CATS earns 4 and CATER earns 9. The bundled English dictionary includes uncommon words and may omit some valid ones.
+Use each tile at most once per word. Words must be unique and contain at least three letters. Word Trail awards 100, 400, 800, 1,400, 1,800, 2,200 and 2,600 points for 3 through 9 letters, then adds 400 per extra letter. Letter Mix scores the word length minus two, squared.
+
+[Try a sample Word Trail board](https://noorawael.github.io/pocket-rally/#board-codsaserttewharh). Trace CASTERS from the top left for 1,800. Valid words light up green. A repeated word turns amber and earns no extra points.
+
+The bundled English dictionary includes uncommon words and may omit some valid ones.
 
 ## Install and play offline
 

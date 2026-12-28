@@ -16,3 +16,10 @@ test("challenge and result links", () => {
   assert.equal(parse("#v1-grid-planets-10"), undefined);
   assert.equal(parse("#v1-mix-planets-10").target, 10);
 });
+import { trailPoints } from "./docs/game.js";
+test("word trail scoring tiers", () => {
+  assert.deepEqual(
+    [2, 3, 4, 5, 6, 7, 8, 9, 10].map(trailPoints),
+    [0, 100, 400, 800, 1400, 1800, 2200, 2600, 3000],
+  );
+});

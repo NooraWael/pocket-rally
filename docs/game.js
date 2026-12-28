@@ -63,7 +63,9 @@ export function points(word) {
   return (word.length - 2) ** 2;
 }
 export function parse(hash) {
-  const match = /^#v1-(grid|mix)-([a-z]+)-(\d{1,6})(?:-(\d{1,6}))?$/.exec(hash);
+  const match = /^#v[12]-(grid|mix)-([a-z]+)-(\d{1,6})(?:-(\d{1,6}))?$/.exec(
+    hash,
+  );
   if (!match) return;
   const [, mode, letters, target, reply] = match;
   if (letters.length === (mode === "grid" ? 16 : 7))
@@ -73,4 +75,34 @@ export function parse(hash) {
       target: +target,
       reply: reply === undefined ? undefined : +reply,
     };
+}
+export function trailPoints(length) {
+  return [0, 0, 0, 100, 400, 800][length] ?? 1400 + 400 * (length - 6);
+}
+
+// Choose a board with plenty of paths without searching the full dictionary on every swipe.
+const neighbors = Array.from({ length: 16 }, (_, i) =>
+  Array.from({ length: 16 }, (_, j) => j).filter((j) => adjacent(i, j)),
+);
+export function richBoard(dictionary) {
+  let best = "",
+    bestScore = -1;
+  for (let n = 0; n < 10; n++) {
+    const letters = board("grid"),
+      words = new Set();
+    function visit(pos, mask, prefix) {
+      if (mask & (1 << pos)) return;
+      const next = prefix + letters[pos];
+      if (next.length >= 3 && dictionary.has(next)) words.add(next);
+      if (next.length < 5)
+        for (const j of neighbors[pos]) visit(j, mask | (1 << pos), next);
+    }
+    for (let i = 0; i < 16; i++) visit(i, 0, "");
+    const rating = [...words].reduce((sum, w) => sum + w.length - 2, 0);
+    if (rating > bestScore) {
+      bestScore = rating;
+      best = letters;
+    }
+  }
+  return best;
 }
