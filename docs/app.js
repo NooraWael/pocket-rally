@@ -19,11 +19,17 @@ function show(html) {
     if ($("#home"))
         $("#home").onclick = () => {
             cleanup?.();
+            cleanup = undefined;
+            conn = undefined;
+            friend = "Friend";
+            remote = null;
+            sample = undefined;
             history.replaceState(null, "", location.pathname);
-            location.reload();
+            lobby();
+            window.scrollTo(0, 0);
         };
 }
-const sample = /^#board-([a-z]{16})$/.exec(location.hash)?.[1];
+let sample = /^#board-([a-z]{16})$/.exec(location.hash)?.[1];
 function lobby() {
     if (sample) {
         mode = "grid";
@@ -387,11 +393,18 @@ function room(join, saved) {
         generation++;
         clearInterval(pulse);
         clearTimeout(retry);
-        closeChannel();
+        // Explicit exits must not let a later visibility event save this seat again.
+        window.removeEventListener("pageshow", pageshow);
+        document.removeEventListener("visibilitychange", visibility);
+        window.removeEventListener("online", wake);
+        window.removeEventListener("offline", schedule);
+        status.remove();
+        seat = undefined;
         try {
             sessionStorage.removeItem(storageKey);
         }
         catch { }
+        closeChannel();
     };
     // A round belongs to each browser. Restore it before the peer responds.
     const savedRound = current.round;

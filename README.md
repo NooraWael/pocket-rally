@@ -54,6 +54,7 @@ npm test
 node check.mjs
 node swipe-check.mjs
 node touch-check.mjs
+node navigation-check.mjs
 node reconnect-check.mjs
 node finish-check.mjs
 node deadline-check.mjs

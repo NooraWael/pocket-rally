@@ -1,4 +1,4 @@
-const cacheName = "pocket-rally-v13";
+const cacheName = "pocket-rally-v14";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
