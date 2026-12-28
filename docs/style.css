@@ -580,3 +580,109 @@ summary {
     width: min(84vw, 53svh);
   }
 }
+main:has(.guide) {
+  padding-top: clamp(8px, 6svh, 60px);
+}
+main:has(.guide) h1 {
+  margin: 1svh 0 6px;
+}
+.guide {
+  container-type: inline-size;
+}
+.how,
+.examples,
+.example,
+figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.how {
+  gap: 7px;
+  color: #cfdeeb;
+  font-size: 17px;
+}
+.examples {
+  justify-content: space-between;
+  margin: clamp(16px, 4svh, 40px) auto 0;
+}
+.examples > svg {
+  margin-bottom: 10cqw;
+  width: 5cqw;
+}
+.examples figure {
+  margin: 0;
+  width: 44%;
+}
+.example {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4%;
+  background: #415e42;
+  border: 3px solid #92e889;
+  border-radius: 9px;
+  box-shadow:
+    0 6px 8px #0004,
+    inset 0 1px 6px #0005;
+}
+.example span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 6%;
+  border-radius: 12%;
+  color: #17150f;
+  font: 700 6cqw Arial;
+  background: #fbd399 url(maple.webp) center/cover;
+  box-shadow:
+    0 2px 3px #0006,
+    inset 0 1px 2px #fff9;
+}
+.example .lit {
+  background: #92fa89;
+  color: #17481b;
+}
+.example svg {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+}
+.example.rack {
+  background: #673a30;
+  border-color: #df9879;
+}
+.example.rack span {
+  font-size: 5.6cqw;
+}
+figcaption {
+  font-size: 5.4cqw;
+  gap: 6px;
+  margin-top: 12px;
+}
+figcaption strong {
+  color: #9df397;
+}
+.hint {
+  font-size: 18px;
+  margin: 2.5svh auto 4svh;
+  color: #e5edf5;
+}
+@media (max-height: 700px) {
+  main:has(.guide) {
+    padding-top: 6px;
+  }
+  .hint {
+    margin: 10px 0 15px;
+  }
+  .examples {
+    margin-top: 12px;
+    max-width: 300px;
+  }
+  .example span {
+    font-size: 17px;
+  }
+  main:has(.guide) h2 {
+    font-size: 20px;
+  }
+}

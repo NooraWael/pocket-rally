@@ -1,3 +1,4 @@
+import { guide } from "./components/guide.js";
 import { crossedTiles } from "./games/swipe.js";
 import { board, richBoard, trailPoints, adjacent, points, parse, } from "./games/game.js";
 import { $ } from "./lib/dom.js";
@@ -8,9 +9,6 @@ let dictionary, conn, host, clock, timeout, mode, letters, score, other, found, 
 let friend = "Friend", cleanup;
 const names = { grid: "Word Trail", mix: "Letter Mix" };
 const home = '<button class="plain" id="home">Back to games</button>';
-const rules = () => mode === "grid"
-    ? "90 seconds. Swipe through touching letters, even diagonally. Lift to score."
-    : "60 seconds. Tap letters in any order, then hit Enter.";
 function show(html) {
     document.body.classList.toggle("trail", mode === "grid" && html.includes('id="tiles"'));
     document.body.classList.toggle("finished", html.includes('class="finish"'));
@@ -63,7 +61,7 @@ function lobby() {
     };
 }
 function setup() {
-    show(`<h1>${names[mode]}</h1><p>${rules()}<br>Use at least 3 tiles. Each tile counts once per word. Longer words earn more points.</p>
+    show(`<h1>${names[mode]}</h1>${guide(mode)}
 ${invite ? "<h2>Beat " + invite.target + " points</h2>" : '<button id="create">Create live room</button>'}
 <button class="mint" id="solo">${invite ? "Start challenge" : "Play solo & share"}</button>${home}`);
     if (!invite)
@@ -210,9 +208,8 @@ function ready() {
         "</h2>" +
         "<h1>" +
         names[mode] +
-        "</h1><p>" +
-        rules() +
-        " Make words of 3+ letters.</p>" +
+        "</h1>" +
+        guide(mode) +
         (host
             ? '<button id="go">Start together</button>'
             : "<p>Waiting for the host to start…</p>") +
