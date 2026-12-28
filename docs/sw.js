@@ -1,4 +1,4 @@
-const cacheName = "pocket-rally-v3";
+const cacheName = "pocket-rally-v4";
 self.oninstall = (e) =>
   e.waitUntil(
     caches
@@ -8,7 +8,11 @@ self.oninstall = (e) =>
           "./",
           "supabase.js",
           "app.js",
-          "game.js",
+          "games/game.js",
+          "components/player.js",
+          "lib/dom.js",
+          "lib/protocol.js",
+          "shades.svg",
           "style.css",
           "words.txt",
           "icon192.png",

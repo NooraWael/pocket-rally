@@ -1,3 +1,4 @@
+export type Mode = "grid" | "mix";
 export const racks = [
   "planets",
   "teacher",
@@ -40,8 +41,9 @@ export const racks = [
   "sparkle",
   "crystal",
 ];
-export function board(mode) {
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export function board(mode: Mode) {
+  const pick = (a: string | string[]) =>
+    a[Math.floor(Math.random() * a.length)];
   let letters = [...pick(racks)];
   if (mode === "grid")
     letters.push(...pick(racks), pick("aeiou"), pick("lnrts"));
@@ -51,7 +53,7 @@ export function board(mode) {
   }
   return letters.join("");
 }
-export function adjacent(a, b) {
+export function adjacent(a: number, b: number) {
   return (
     Math.max(
       Math.abs((a % 4) - (b % 4)),
@@ -59,24 +61,24 @@ export function adjacent(a, b) {
     ) === 1
   );
 }
-export function points(word) {
+export function points(word: string) {
   return (word.length - 2) ** 2;
 }
-export function parse(hash) {
+export function parse(hash: string) {
   const match = /^#v[12]-(grid|mix)-([a-z]+)-(\d{1,6})(?:-(\d{1,6}))?$/.exec(
     hash,
   );
-  if (!match) return;
+  if (!match || (match[1] !== "grid" && match[1] !== "mix")) return;
   const [, mode, letters, target, reply] = match;
   if (letters.length === (mode === "grid" ? 16 : 7))
     return {
-      mode,
+      mode: mode as Mode,
       letters,
       target: +target,
       reply: reply === undefined ? undefined : +reply,
     };
 }
-export function trailPoints(length) {
+export function trailPoints(length: number) {
   return [0, 0, 0, 100, 400, 800][length] ?? 1400 + 400 * (length - 6);
 }
 
@@ -84,13 +86,13 @@ export function trailPoints(length) {
 const neighbors = Array.from({ length: 16 }, (_, i) =>
   Array.from({ length: 16 }, (_, j) => j).filter((j) => adjacent(i, j)),
 );
-export function richBoard(dictionary) {
+export function richBoard(dictionary: ReadonlySet<string>) {
   let best = "",
     bestScore = -1;
   for (let n = 0; n < 10; n++) {
     const letters = board("grid"),
-      words = new Set();
-    function visit(pos, mask, prefix) {
+      words = new Set<string>();
+    function visit(pos: number, mask: number, prefix: string) {
       if (mask & (1 << pos)) return;
       const next = prefix + letters[pos];
       if (next.length >= 3 && dictionary.has(next)) words.add(next);

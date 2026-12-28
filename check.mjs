@@ -16,6 +16,8 @@ try {
   const a = await page(),
     b = await page();
   await a.waitForSelector("#grid");
+  assert.equal(await a.textContent("#face"), "😎");
+  await a.waitForSelector(".mascot");
   await a.fill("#nickname", "Nova");
   await a.click("#face");
   await a.click("#choices button:nth-child(3)");

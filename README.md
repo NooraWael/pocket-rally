@@ -39,15 +39,20 @@ The static site lives in `docs/`. Serve it with Python 3 from the repository roo
 python3 -m http.server 8080 --bind 127.0.0.1 -d docs
 ```
 
-Open [localhost](http://127.0.0.1:8080/). No build step required. For your own deployment, replace the project URL and browser publishable key in `docs/app.js` with those of your Supabase project. Enable public Realtime channels. Never put a secret or service role key in this site.
+Open [localhost](http://127.0.0.1:8080/). The compiled site is checked in for GitHub Pages. For your own deployment, replace the project URL and browser publishable key in `src/app.ts` with those of your Supabase project. Enable public Realtime channels. Never put a secret or service role key in this site.
 
-For development use Node 24, npm and Chrome.
+## TypeScript development
+
+Use Node 24, npm and Chrome. Run the browser check with the preview server above still running. The test command compiles the TypeScript before testing.
 
 ```sh
 npm ci
+npm run typecheck
 npm test
 node check.mjs
 ```
+
+Edit `src/app.ts` for screen transitions and live play, `src/games/game.ts` for scoring and boards, `src/lib/protocol.ts` for room event validation, and `src/components/player.ts` for the local guest picker. Run `npm run build` and commit the generated JavaScript under `docs/` alongside your source changes. The HTML, CSS, service worker and assets live directly in `docs/`.
 
 The browser smoke test needs the local server running and internet access. Run `node assets.js` to regenerate the icons and dictionary. Deploy through GitHub Pages from the main branch’s docs directory. Increment the cache version in `docs/sw.js` when changing cached files.
 

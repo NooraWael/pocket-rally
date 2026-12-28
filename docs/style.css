@@ -276,7 +276,9 @@ main {
   color: #c4ed58;
 }
 .mascot {
-  font-size: min(23vw, 100px);
+  width: min(28vw, 128px);
+  height: auto;
+  filter: drop-shadow(0 5px 2px #0005);
   transform: rotate(-12deg);
 }
 button,

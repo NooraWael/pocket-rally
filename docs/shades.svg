@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 76">
+<defs>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#0c1021"/><stop offset=".62" stop-color="#273b56"/><stop offset="1" stop-color="#101627"/></linearGradient>
+<linearGradient id="rim" x2="0" y2="1"><stop stop-color="#eaff91"/><stop offset="1" stop-color="#8bc12b"/></linearGradient>
+</defs>
+<path fill="url(#rim)" d="M2 16Q23 9 50 14Q66 18 82 14Q109 9 130 16V26L126 30Q123 61 104 62C78 65 76 52 70 34Q66 28 62 34C56 52 54 65 28 62Q9 61 6 30L2 26Z"/>
+<path id="lens" fill="url(#glass)" d="M13 24C15 17 49 17 55 23C59 27 53 49 46 53Q36 58 24 54Q13 50 13 24"/>
+<use href="#lens" transform="translate(132) scale(-1 1)"/>
+<path fill="#fff" opacity=".31" d="M33 20H42L20 44 17 37ZM45 21H49L24 49 22 47ZM99 20H108L83 47 80 40ZM111 21H115L88 52 86 50Z"/>
+<path fill="white" d="M106 0L109 11 120 14 109 17 106 28 103 17 92 14 103 11Z"/>
+</svg>
