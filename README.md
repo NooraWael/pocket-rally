@@ -2,7 +2,7 @@
 
 [Play Pocket Rally](https://noorawael.github.io/pocket-rally/) · [Report a bug](https://github.com/NooraWael/pocket-rally/issues)
 
-Two friends, one board. Play a 90-second Word Trail round or a 60-second Letter Mix round. A mobile-first progressive web app that works across iPhone, Android and desktop browsers. No accounts or app store downloads.
+Two friends, one board. Play an 80-second Word Trail round or a 60-second Letter Mix round. A mobile-first progressive web app that works across iPhone, Android and desktop browsers. No accounts or app store downloads.
 
 ## Play together
 

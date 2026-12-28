@@ -50,7 +50,7 @@ try {
   console.log("same board");
   const trail = await page("#v2-grid-nerorafadyfmpvty-100");
   await trail.click("#solo");
-  assert.equal(await trail.textContent("#time"), "01:30");
+  assert.equal(await trail.textContent("#time"), "01:20");
   async function swipe() {
     for (const i of [4, 5, 10, 14]) {
       const box = await trail.locator('[data-i="' + i + '"]').boundingBox();
@@ -85,7 +85,7 @@ try {
   await example.screenshot({ path: "/tmp/rally-casters.png" });
   await example.mouse.up();
   assert.equal(await example.textContent("#score"), "1800");
-  await example.clock.fastForward(91000);
+  await example.clock.fastForward(81000);
   await example.waitForSelector(".ledger");
   assert.match(await example.textContent(".ledger"), /casters1800/);
   console.log("CASTERS and final score passed");

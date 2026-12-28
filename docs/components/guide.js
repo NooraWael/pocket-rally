@@ -21,7 +21,7 @@ function example(grid, long) {
 export function guide(mode) {
     const grid = mode === "grid";
     return `<div class="guide">
- <div class="how"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7.5"/><path d="M8 1h4M10 7v4l3 1"/></svg>${grid ? "1:30" : "1:00"} <span>·</span> 3+ letters</div>
+ <div class="how"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="11" r="7.5"/><path d="M8 1h4M10 7v4l3 1"/></svg>${grid ? "1:20" : "1:00"} <span>·</span> 3+ letters</div>
  <div class="examples">${example(grid, false)}<svg width="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h15M11 4l6 6-6 6" stroke="#fff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg>${example(grid, true)}</div>
  <div class="hint">${grid ? "Swipe, then lift to score" : "Tap letters, then Enter"}</div></div>`;
 }

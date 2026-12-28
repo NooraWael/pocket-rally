@@ -276,7 +276,7 @@ function play(tiles) {
     playing = true;
     const grid = mode === "grid";
     const panel = grid
-        ? `<section><div class="portrait">${faces[me.face]}</div><div class="totals"><div id="count">WORDS: 0</div><div>SCORE: <strong id="score">0</strong></div></div><strong id="time">01:30</strong></section>
+        ? `<section><div class="portrait">${faces[me.face]}</div><div class="totals"><div id="count">WORDS: 0</div><div>SCORE: <strong id="score">0</strong></div></div><strong id="time">01:20</strong></section>
 <div class="rival">${label(me)}${conn ? " · " + friend + ' <span id="other">0</span>' : ""}</div>`
         : `<section><span>${label(me)} <strong id="score">0</strong></span> ${conn ? "<span>" + friend + ' <strong id="other">0</strong></span>' : ""} <strong id="time">01:00</strong></section><div id="count">0 words</div>`;
     show(`${panel}<div class="preview"><h2 id="word" aria-live="polite">${grid ? "" : "3+ letters"}</h2></div>
@@ -284,7 +284,7 @@ function play(tiles) {
 <div class="actions"><button id="clear">Clear</button><button class="mint" id="enter">Enter</button></div>
 <p id="list"></p>`);
     let path = [], pointer = null, drag = false;
-    const end = Date.now() + (grid ? 90000 : 60000), tilesBox = $("#tiles");
+    const end = Date.now() + (grid ? 80000 : 60000), tilesBox = $("#tiles");
     if (grid) {
         tilesBox.insertAdjacentHTML("beforeend", '<svg aria-hidden="true"><polyline/></svg>');
     }
